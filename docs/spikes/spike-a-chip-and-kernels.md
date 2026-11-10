@@ -26,17 +26,17 @@ Then on either:
 mkdir -p ~/esp && cd ~/esp
 git clone -b v6.1 --recursive --shallow-submodules --depth 1 https://github.com/espressif/esp-idf.git esp-idf-v6.1
 cd esp-idf-v6.1 && ./install.sh esp32p4
-echo "alias get_idf='. ~/esp/esp-idf-v6.1/export.sh'" >> ~/.bashrc
+echo "alias get_idf6='. ~/esp/esp-idf-v6.1/export.sh'" >> ~/.zshrc
 ```
 
-To check the install, run `get_idf && idf.py --version`; it should print `v6.1`. After plugging the board in, `ls /dev/ttyACM*` should list a port.
+To check the install, run `get_idf6 && idf.py --version`; it should print `v6.1`. After plugging the board in, `ls /dev/ttyACM*` should list a port.
 
 If `install.sh` fails while creating the Python environment, the system Python may be newer than IDF 6.1 supports (unverified). Install Python 3.12 (`uv python install 3.12` or AUR `python312`), put it first in `PATH`, and rerun `install.sh`.
 
 ## 1. Read the chip
 
 ```bash
-get_idf
+get_idf6
 esptool --chip esp32p4 -p /dev/ttyACM0 chip-id     # look for "Chip is ESP32-P4 (revision vX.Y)"
 esptool --chip esp32p4 -p /dev/ttyACM0 flash-id    # look for "Detected flash size: 16MB"
 ```

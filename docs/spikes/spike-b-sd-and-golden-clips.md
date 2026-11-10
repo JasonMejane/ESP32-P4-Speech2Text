@@ -68,7 +68,7 @@ cd ~/spikes/esp32-pie-asr && git switch -c spike-b-m5stamp
 ## 4. Run and capture
 
 ```bash
-get_idf
+get_idf6
 idf.py -p /dev/ttyACM0 flash monitor | tee logs/spike_b.txt
 ```
 
