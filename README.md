@@ -1,0 +1,26 @@
+# ESP32-P4 Speech2Text
+
+An offline dictation device for your computer. Hold the button, speak (English), and your words are typed as you talk. It plugs in over USB as a standard keyboard, so the computer needs no software, and nothing leaves the device.
+
+**Status: design phase.** There is no firmware yet. The next step is [Spike A](docs/spikes/spike-a-chip-and-kernels.md), which checks whether the speech model runs on our board's chip.
+
+## How it works
+
+- **ESP32-P4 board:** M5Stack M5Stamp P4, with 32 MB PSRAM.
+- **Speech recognition:** [esp32-pie-asr](https://github.com/BoumedineBillal/esp32-pie-asr) runs the Kroko streaming model on the device. The model is 26.65 MB, is stored on a microSD card, and is loaded into PSRAM at boot.
+- **Microphone:** I2S MEMS mic (MS3625).
+- **Controls:** a push-to-talk button, and a WS2812 LED that shows the device state.
+- **Output:** a USB HID keyboard. The keyboard layout is chosen when the firmware is built; the default is Canadian Multilingual Standard.
+
+## Documentation
+
+- **[Spec v0](docs/spec-v0.md):** the full design: behaviour, hardware and wiring, software, testing, plan, and open questions. **Start here.**
+- [Glossary](GLOSSARY.md): the project's vocabulary.
+- [Architecture decisions](docs/adr/).
+- Spikes:
+  - [A: chip revision and kernels](docs/spikes/spike-a-chip-and-kernels.md), which also explains how to install ESP-IDF v6.1.
+  - [B: SD card, model load and golden clips](docs/spikes/spike-b-sd-and-golden-clips.md).
+
+## License
+
+Our code is Apache-2.0. The model weights are CC-BY-SA 4.0 (Kroko by Banafo) and are **not** distributed here. See the [spec](docs/spec-v0.md#7-licensing) for where to download them.
