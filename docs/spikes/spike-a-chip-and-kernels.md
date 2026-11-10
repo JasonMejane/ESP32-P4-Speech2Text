@@ -4,10 +4,39 @@ Goal: find out whether esp32-pie-asr's PIE kernels give correct results on our b
 
 Needs: the M5Stamp P4 on its USB-C port (USB-Serial-JTAG, usually `/dev/ttyACM0`) and ESP-IDF v6.1 installed. No SD card, mic, or wiring.
 
+## 0. Install ESP-IDF v6.1 (once)
+
+On CachyOS / Arch:
+
+```bash
+sudo pacman -S --needed git gcc make flex bison gperf python cmake ninja ccache dfu-util libusb
+sudo usermod -aG uucp $USER          # serial access; log out and back in
+```
+
+On Fedora / Nobara:
+
+```bash
+sudo dnf install git wget flex bison gperf python3 cmake ninja-build ccache dfu-util libusb1
+sudo usermod -aG dialout $USER       # serial access; log out and back in
+```
+
+Then on either:
+
+```bash
+mkdir -p ~/esp && cd ~/esp
+git clone -b v6.1 --recursive --shallow-submodules --depth 1 https://github.com/espressif/esp-idf.git esp-idf-v6.1
+cd esp-idf-v6.1 && ./install.sh esp32p4
+echo "alias get_idf='. ~/esp/esp-idf-v6.1/export.sh'" >> ~/.bashrc
+```
+
+To check the install, run `get_idf && idf.py --version`; it should print `v6.1`. After plugging the board in, `ls /dev/ttyACM*` should list a port.
+
+If `install.sh` fails while creating the Python environment, the system Python may be newer than IDF 6.1 supports (unverified). Install Python 3.12 (`uv python install 3.12` or AUR `python312`), put it first in `PATH`, and rerun `install.sh`.
+
 ## 1. Read the chip
 
 ```bash
-. $IDF_PATH/export.sh
+get_idf
 esptool --chip esp32p4 -p /dev/ttyACM0 chip-id     # look for "Chip is ESP32-P4 (revision vX.Y)"
 esptool --chip esp32p4 -p /dev/ttyACM0 flash-id    # look for "Detected flash size: 16MB"
 ```
