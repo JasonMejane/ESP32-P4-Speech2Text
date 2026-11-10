@@ -1,6 +1,6 @@
 # Spec v0: ESP32-P4 Speech2Text
 
-Status: **design agreed, nothing built yet. Blocked on [Spike A](spikes/spike-a-chip-and-kernels.md), then [Spike B](spikes/spike-b-sd-and-golden-clips.md).**
+Status: **design agreed, nothing built yet. [Spike A](spikes/spike-a-results.md) passed (2026-11-09). Blocked on [Spike B](spikes/spike-b-sd-and-golden-clips.md).**
 Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
 
 ## 1. What it is
@@ -109,7 +109,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 
 ## 8. Plan
 
-1. **Spike A**: read the chip revision; run 22 PIE kernel tests. Flash only. → `docs/spikes/spike-a-results.md`
+1. **Spike A**: read the chip revision; run 22 PIE kernel tests. Flash only. → `docs/spikes/spike-a-results.md`: **passed** on chip v1.3, 2026-11-09.
 2. **Spike B**, only if A passes: wire the SD card; Model load < 10 s; 8/8 golden clips identical; mean chunk time < 1100 ms. → `docs/spikes/spike-b-results.md`. If A or B fails, choose the fallback from the cause: rewrite the rounding kernels, or move to a v3 board.
 3. If both pass, set ADR 0002 to `accepted`, then:
    - fork esp32-pie-asr on GitHub;

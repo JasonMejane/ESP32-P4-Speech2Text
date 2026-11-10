@@ -2,7 +2,7 @@
 
 An offline dictation device for your computer. Hold the button, speak (English), and your words are typed as you talk. It plugs in over USB as a standard keyboard, so the computer needs no software, and nothing leaves the device.
 
-**Status: design phase.** There is no firmware yet. The next step is [Spike A](docs/spikes/spike-a-chip-and-kernels.md), which checks whether the speech model runs on our board's chip.
+**Status: design phase.** There is no firmware yet. [Spike A](docs/spikes/spike-a-results.md) passed: the speech model's kernels run correctly on our board's chip. The next step is [Spike B](docs/spikes/spike-b-sd-and-golden-clips.md), which loads the model from the SD card and checks the output and speed on reference clips. Its firmware is built; the wiring and the run on the board are still to do.
 
 ## How it works
 
@@ -18,7 +18,7 @@ An offline dictation device for your computer. Hold the button, speak (English),
 - [Glossary](GLOSSARY.md): the project's vocabulary.
 - [Architecture decisions](docs/adr/).
 - Spikes:
-  - [A: chip revision and kernels](docs/spikes/spike-a-chip-and-kernels.md), which also explains how to install ESP-IDF v6.1.
+  - [A: chip revision and kernels](docs/spikes/spike-a-chip-and-kernels.md), which also explains how to install ESP-IDF v6.1. [Results](docs/spikes/spike-a-results.md): pass.
   - [B: SD card, model load and golden clips](docs/spikes/spike-b-sd-and-golden-clips.md).
 
 ## License
