@@ -56,7 +56,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 | Microphone | **MS3625**, sold as INMP441-compatible I2S MEMS | No manufacturer datasheet found. 16 kHz mono expected |
 | Storage | **passive 3.3 V microSD breakout** on **SDMMC slot 1, 4-bit, GPIO matrix** (1-bit fallback) | Not SPI (too slow). Not slot 0 (pins behind a 0.4 mm board-to-board connector) → ADR 0003. 5 V "SPI modules" with buffers won't work |
 | Keyboard USB | USB-C breakout **with D+/D−** on the **FS OTG pads** | Debug and flashing stay on the board's own USB-C (USB-Serial-JTAG) |
-| Power diode | Schottky **1N5817** (through-hole) or SS14 / B5819W / PMEG2010 (SMD) | Keyboard VBUS → anode, cathode → Stamp 5V pad. About 4.6 V reaches the board's SY8089 regulator, which is enough |
+| Power diode | Schottky **1N5817** (through-hole) or SS14 / B5819W / PMEG2010 (SMD). **1N4007 accepted for prototypes** | Keyboard VBUS → anode, cathode → Stamp 5V pad. With a Schottky, about 4.6 V reaches the board's SY8089 regulator, which is enough. With a 1N4007, about 0.8–0.9 V is lost, leaving about 3.9 V in the worst case (4.75 V VBUS). The SY8089 needs about 3.5 V to hold 3.3 V, so the margin is small. Check: the 5V pad reads ≥ 3.7 V while the device is recognising speech. If brownout resets appear, switch to a Schottky |
 | LED | **WS2812** | 3.3 V data on a 4.6 V supply is marginal but accepted |
 | Button | momentary push-button to GND | internal pull-up, debounced in firmware |
 
