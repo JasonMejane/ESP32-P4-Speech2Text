@@ -1,0 +1,142 @@
+# Spec v0: ESP32-P4 Speech2Text
+
+Status: **design agreed, nothing built yet. Blocked on [Spike A](spikes/spike-a-chip-and-kernels.md), then [Spike B](spikes/spike-b-sd-and-golden-clips.md).**
+Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
+
+## 1. What it is
+
+A USB device that types what you say into the Host, fully offline. Hold the Push-to-Talk Button, speak, release. The text appears as you speak, through a standard USB HID keyboard, with no Host software.
+
+## 2. Scope
+
+**In v0**
+- English, free-form dictation. The Model is esp32-pie-asr's Kroko streaming Zipformer2, 26.65 MB.
+- Streaming typing during a Press, then Finishing after release.
+- One WS2812 status LED and one Push-to-Talk Button.
+- Host: Linux required, Windows desired.
+- Keyboard Layout chosen at build time. Default: Canadian Multilingual Standard (CMS).
+
+**Not in v0**
+- OLED screen.
+- French or any language other than English. No suitable free-form model exists for the P4.
+- Converting numbers to digits. The Model writes "twenty two", and it stays that way.
+- Post-processing of the Model's casing and punctuation.
+- A USB serial (CDC) interface on the keyboard port, a Host companion app, or changing settings at runtime.
+- Custom PCB. **The hardware is always off-the-shelf.**
+
+## 3. Behaviour
+
+### States (LED)
+
+| State | Meaning | LED |
+|---|---|---|
+| Booting | powered, Model not yet in memory | blue, breathing |
+| Ready | Model loaded, Host keyboard set up, waiting for a Press | dim green |
+| Listening | Press in progress, final words typed as they come | solid red |
+| Finishing | Press ended. Recognising the audio already captured and typing the rest. No new audio | amber |
+| Error | Model missing or corrupt, no SD card, or the Host has not set up the keyboard | red, blinking |
+
+### Rules
+
+- A Press only counts if it **starts in Ready**. It is ignored in Booting, Error and Finishing, so Transcripts never interleave.
+- A Press ends on release, or at the **Press Cap of 120 s**, which acts as if the button were released. The cap is a safety net against a stuck button.
+- Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready.
+- Only **final** words are typed. The Model never revises committed tokens, so no backspacing is needed. A word split by the decoder's timeout can continue without a space (the `cont` flag), so join it correctly.
+- Text is typed as the Model produces it: mixed case and punctuation.
+- A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port.
+- **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; that behaviour is still to be tested.
+- Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
+- Not yet discussed: the Host keyboard going away (unplug or suspend) **during** Listening or Finishing. The assumption is to abort the Press and go to Error. Confirm it.
+
+## 4. Hardware
+
+| Part | Choice | Notes |
+|---|---|---|
+| MCU board | **M5Stack M5Stamp P4**, ESP32-P4NRW32, 32 MB PSRAM, 16 MB flash, listed at 360 MHz | Probably **chip revision v1.x**. esp32-pie-asr targets v3 → ADR 0002, Spikes A/B |
+| Microphone | **MS3625**, sold as INMP441-compatible I2S MEMS | No manufacturer datasheet found. 16 kHz mono expected |
+| Storage | **passive 3.3 V microSD breakout** on **SDMMC slot 1, 4-bit, GPIO matrix** (1-bit fallback) | Not SPI (too slow). Not slot 0 (pins behind a 0.4 mm board-to-board connector) → ADR 0003. 5 V "SPI modules" with buffers won't work |
+| Keyboard USB | USB-C breakout **with D+/D−** on the **FS OTG pads** | Debug and flashing stay on the board's own USB-C (USB-Serial-JTAG) |
+| Power diode | Schottky **1N5817** (through-hole) or SS14 / B5819W / PMEG2010 (SMD) | Keyboard VBUS → anode, cathode → Stamp 5V pad. About 4.6 V reaches the board's SY8089 regulator, which is enough |
+| LED | **WS2812** | 3.3 V data on a 4.6 V supply is marginal but accepted |
+| Button | momentary push-button to GND | internal pull-up, debounced in firmware |
+
+### Wiring
+
+Keyboard USB (pins confirmed on the M5Stamp P4 schematic of 2026-03-16):
+
+| USB-C breakout | Stamp |
+|---|---|
+| VBUS | diode anode → cathode → **5V** pad |
+| GND | GND |
+| D+ (A6/B6) | **G27** (GPIO27/USB1P1_1+) |
+| D− (A7/B7) | **G26** (GPIO26/USB1P1_1−) |
+| CC1, CC2 | 5.1 kΩ to GND each, if not already on the breakout |
+
+Keep D+/D− short (under 10 cm) and twisted. No external pull-ups. Optional ESD protection: USBLC6-2SC6.
+
+SD (proposed): CLK G12, CMD G13, D0 G14, D1 G15, D2 G16, D3 G17. 10 kΩ pull-ups on CMD and D0–D3. 10 µF + 100 nF at the card.
+
+Still to assign: I2S mic (BCLK, WS, SD; L/R pin tied to GND), button, LED data. Use G18–G23 and G2–G8.
+Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G41/G52 (Ethernet, if used).
+
+## 5. Software
+
+- **ESP-IDF v6.1** (required by esp32-pie-asr). Our code in **C++17**, with no exceptions and no RTTI.
+- **ASR engine:** a GitHub fork of `BoumedineBillal/esp32-pie-asr` as a git submodule. Base commit `68fcf81`. Keep the changes small so it rebases easily:
+  - `p4sdcard`: slot, pins and power become configurable.
+  - The mic source swaps ES8311 for `i2s_std` RX. About 100 lines in `audio_ring.cpp`.
+  - Build settings for a v1 chip, if needed.
+- **USB:** esp_tinyusb, **HID keyboard only**, on the **full-speed port** (`TINYUSB_PORT_FULL_SPEED_0`). The library defaults to HS on the P4.
+- **Logs:** USB-Serial-JTAG console on the board's own USB-C.
+- **Our modules, each behind an interface so it can be faked in host tests:**
+  - `AudioSource`: the I2S microphone.
+  - `TextSink`: the HID keyboard.
+  - `KeyboardLayout`: text → keystrokes; CMS first.
+  - The device state machine.
+  - The Press logic, including the Press Cap.
+  - The LED driver.
+- **CMS layout table:** written by us, checked against kbdlayout.info (KBDCAN, KLID 00011009). QMK's table is GPL-2.0, so we don't copy it.
+
+## 6. Testing
+
+- **Test-first, ≥ 90 % coverage** on pure logic: state machine, Press and Cap rules, text → keystroke mapping, CapsLock compensation, Trailing Space and the `cont` word joining. Run on the PC with ESP-IDF's Linux target or CMake + Unity.
+- **Driver glue** (I2S, SDMMC, USB, LED): a manual checklist on the board.
+
+## 7. Licensing
+
+- Our code: **Apache-2.0**, the same as esp32-pie-asr.
+- Model weights: **CC-BY-SA 4.0**, from Kroko by Banafo. **Never redistributed.** Users download them from upstream (Hugging Face `BoumedineBillal/esp32-pie-asr-kroko-en`, revision `d97c28a8`). File `kroko-en-q24-v1.bin`, 26,651,392 bytes, CRC-32 `bd3ff13c`.
+
+## 8. Plan
+
+1. **Spike A**: read the chip revision; run 22 PIE kernel tests. Flash only. → `docs/spikes/spike-a-results.md`
+2. **Spike B**, only if A passes: wire the SD card; Model load < 10 s; 8/8 golden clips identical; mean chunk time < 1100 ms. → `docs/spikes/spike-b-results.md`. If A or B fails, choose the fallback from the cause: rewrite the rounding kernels, or move to a v3 board.
+3. If both pass, set ADR 0002 to `accepted`, then:
+   - fork esp32-pie-asr on GitHub;
+   - create our GitHub repo (private until we decide to open-source);
+   - add the fork as a submodule;
+   - start the firmware test-first.
+4. Suggested firmware order, each step on the board before the next:
+   1. HID keyboard typing a fixed string through `KeyboardLayout`/CMS.
+   2. Button + LED + state machine.
+   3. I2S mic captured into the engine.
+   4. The full Press → Transcript flow.
+
+## 9. Open questions
+
+- The Host keyboard disappearing during Listening or Finishing (§3).
+- Final pins for the mic, button and LED.
+- Behaviour of CMS digits under CapsLock on Linux.
+- MS3625 actual specs (bit depth, sensitivity). Measure the signal level on the device; it may need a gain like upstream's `set_gain`.
+- Windows support in v0: "desired", to be tested once Linux works.
+
+## 10. Key facts from research (Nov 2026)
+
+- esp32-pie-asr runs at about 0.70× real time on a v3 chip at 400 MHz: 895.8 ms per 1.28 s chunk. Word error rate is 4.34 % on clean speech and 10.26 % on harder speech. Words are final about 2 s after being spoken. It needs 32 MB PSRAM.
+- Porting to v1:
+  - All 34 PIE mnemonics exist on v1; selecting v1 is a rebuild with `ESP32P4_SELECTS_REV_LESS_V3=y`.
+  - **Risk:** the kernels that use the round-to-nearest mode (`elementwise.S`, `depthwise.S`, `output.S`).
+  - Estimated speed at 360 MHz with 200 MHz PSRAM: 0.78–0.86× real time.
+  - Effort: 2–5 days, plus 1–2 weeks if the rounding kernels need rewriting.
+- ESP-SR MultiNet only does commands, which is useless here. No Whisper, Vosk, Moonshine or sherpa-onnx port to the P4 was found.
+- The P4 has no Wi-Fi or BLE, which is irrelevant here.
