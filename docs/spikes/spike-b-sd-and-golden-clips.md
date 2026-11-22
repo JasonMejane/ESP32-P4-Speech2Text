@@ -45,18 +45,19 @@ Proposed pins, from the free set G2–G8, G10, G12–G23, G39. Check them agains
 
 | SD signal | Stamp pad | Pull-up |
 |---|---|---|
-| CLK | G12 | none |
-| CMD | G13 | 10 kΩ to 3.3 V |
-| D0 | G14 | 10 kΩ to 3.3 V |
-| D1 | G15 | 10 kΩ to 3.3 V |
-| D2 | G16 | 10 kΩ to 3.3 V |
-| D3 | G17 | 10 kΩ to 3.3 V |
+| CLK | G23 | none |
+| CMD | G21 | 10 kΩ to 3.3 V |
+| D0 | G22 | 10 kΩ to 3.3 V |
+| D1 | G18 | 10 kΩ to 3.3 V |
+| D2 | G17 | 10 kΩ to 3.3 V |
+| D3 | G20 | 10 kΩ to 3.3 V |
+| DET | G19 | none |
 | VDD | 3.3V | 10 µF + 100 nF at the card |
 | GND | GND | |
 
 Skip any pull-up the breakout already has. Keep the wires under 10 cm and of similar length. If 40 MHz reads fail, drop to 20 MHz.
 
-That leaves G18–G23 and G2–G8 for the mic (I2S), button and LED later.
+That leaves other ports for the mic (I2S), button and LED later.
 
 ## 2. The card
 
