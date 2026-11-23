@@ -1,6 +1,6 @@
 # Spec v0: ESP32-P4 Speech2Text
 
-Status: **design agreed, nothing built yet. [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
+Status: **firmware started ([step 1](checklists/step-1-hid-keyboard.md): built, not yet run on the board). [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
 Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
 
 ## 1. What it is
@@ -43,7 +43,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 - Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready.
 - Only **final** words are typed. The Model never revises committed tokens, so no backspacing is needed. A word split by the decoder's timeout can continue without a space (the `cont` flag), so join it correctly.
 - Text is typed as the Model produces it: mixed case and punctuation.
-- A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port.
+- A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port. CMS types all printable ASCII but `^`, `` ` `` and `~` (dead keys), and é è à ç ù with their capitals. Curly quotes and long dashes are typed as their plain forms.
 - **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; that behaviour is still to be tested.
 - Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
 - Not yet discussed: the Host keyboard going away (unplug or suspend) **during** Listening or Finishing. The assumption is to abort the Press and go to Error. Confirm it.
@@ -82,7 +82,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 ## 5. Software
 
 - **ESP-IDF v6.1** (required by esp32-pie-asr). Our code in **C++17**, with no exceptions and no RTTI.
-- **ASR engine:** a GitHub fork of `BoumedineBillal/esp32-pie-asr` as a git submodule. Base commit `68fcf81`. Keep the changes small so it rebases easily:
+- **ASR engine:** a GitHub fork of `BoumedineBillal/esp32-pie-asr` (`JasonMejane/esp32-pie-asr`, branch `m5stamp`) as a git submodule in `third_party/`. Base commit `68fcf81`. The fork is public: nothing about this project goes in it. Keep the changes small so it rebases easily:
   - `p4sdcard`: slot, pins and power become configurable.
   - The mic source swaps ES8311 for `i2s_std` RX. About 100 lines in `audio_ring.cpp`.
   - Build settings for a v1 chip, if needed.
@@ -112,10 +112,10 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 1. **Spike A**: read the chip revision; run 22 PIE kernel tests. Flash only. → `docs/spikes/spike-a-results.md`: **passed** on chip v1.3, 2026-11-09.
 2. **Spike B**, only if A passes: wire the SD card; Model load < 10 s; 8/8 golden clips identical; mean chunk time < 1100 ms. → `docs/spikes/spike-b-results.md`. If A or B fails, choose the fallback from the cause: rewrite the rounding kernels, or move to a v3 board.
 3. If both pass, set ADR 0002 to `accepted`, then:
-   - fork esp32-pie-asr on GitHub;
-   - create our GitHub repo (private until we decide to open-source);
-   - add the fork as a submodule;
-   - start the firmware test-first.
+   - fork esp32-pie-asr on GitHub; (done)
+   - create our GitHub repo (private until we decide to open-source); (done)
+   - add the fork as a submodule; (done)
+   - start the firmware test-first. (started)
 4. Suggested firmware order, each step on the board before the next:
    1. HID keyboard typing a fixed string through `KeyboardLayout`/CMS.
    2. Button + LED + state machine.
@@ -126,7 +126,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 
 - The Host keyboard disappearing during Listening or Finishing (§3).
 - Final pins for the mic, button and LED.
-- Behaviour of CMS digits under CapsLock on Linux.
+- Behaviour of CMS digits under CapsLock on Linux. The xkb tables are right (`tests/host/test_cms_xkb.cpp`); still to see on a desktop, in the step 1 checklist.
 - MS3625 actual specs (bit depth, sensitivity). Measure the signal level on the device; it may need a gain like upstream's `set_gain`.
 - Windows support in v0: "desired", to be tested once Linux works.
 
