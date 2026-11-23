@@ -1,0 +1,4 @@
+[submodule "esp32-pie-asr"]
+	path = third_party/esp32-pie-asr
+	url = https://github.com/JasonMejane/esp32-pie-asr.git
+	branch = m5stamp
