@@ -78,3 +78,32 @@ cmake -S tests/host -B build/host && cmake --build build/host && ctest --test-di
   - `TextTyper`, with a 5 ms report delay. It needs `CONFIG_FREERTOS_HZ=1000`.
 - `firmware/main/usb_keyboard.cpp`: esp_tinyusb 3.0.1, full-speed port 0, boot keyboard.
 - `tests/host`: Unity tests, including a libxkbcommon oracle for the layout table. Line coverage is 100%.
+
+
+## Nest steps
+
+Here's where things stand. Nothing needs the hardware yet.
+
+Done:
+- Step 1 is finished: typing, CapsLock, unplug and replug all passed, and the board runs on the keyboard cable alone (4.72 V on 5VIN, 3.36 V on 3.3V). Committed as 7b750b9, not pushed.
+- Step 2 firmware is written and builds with your pins:
+  - WS2812 LED on G1, driven with Espressif's led_strip component.
+  - Button on G0, with the internal pull-up and 20 ms debounce.
+  - The state machine runs with a stand-in for the speech model: it "loads" in 3 s, and each Press types press N. A Press shorter than 1 s types nothing, and f on the console fakes a model failure.
+  - G0 and G1 are free to use: the 32 kHz clock comes from the internal oscillator.
+- A small change to the fork: a counter, asr::streams_done(), so our side knows reliably when the model has finished a Press, even a very short one. It's generic and mentions nothing about this project, and it isn't committed yet.
+
+A problem I found and am fixing: the USB keyboard task would run on core 1 next to the model's high-priority worker. It would get starved during recognition, and typing would stall or wrongly decide the Host is gone. I'm moving it to core 0.
+
+What I'm writing now (steps 3 and 4), test-first:
+1. Word feed: decides which final Transcript words to type and adds a space between them, except before punctuation and inside words the model split. It stops typing after an aborted Press.
+2. Recogniser watch: turns the speech model's state into the events the state machine needs: model loaded, model failed, Press finished. It has a safety timeout in case Finishing gets stuck.
+3. I2S microphone driver for the MS3625 on G12/G10/G8: 16 kHz mono, 24-bit samples scaled to 16 bits with about +12 dB of gain, which can be tuned later.
+4. Wiring the real speech model into the firmware:
+   - It reads the model from the SD card.
+   - It uses the same memory and cache settings as the golden clips firmware.
+   - A build option keeps the step 2 stand-in, so you can check the button and LED without an SD card.
+   - A console command prints the microphone level, to tune the gain.
+5. Checklists for steps 2–4, so each one is ready to run once you've soldered the clean board.
+
+I'll keep going and report when it's all built and tested.
