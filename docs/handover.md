@@ -32,25 +32,18 @@ Where the work stands, for picking it up in a fresh session.
   - 4-bit SD at 20 MHz on the first setting tried.
   - Model read in 6.5 s (4.1 MB/s); ready 7.9 s after boot.
   - 938 ms mean and 971 ms max per 1280 ms chunk (0.73× real time).
-- **Step 1, USB HID keyboard:** code done and host-tested. The firmware is **flashed** on the board, and its console waits for `t`.
-  - **In progress:** the user is soldering D+, D− and GND.
+- **Step 1, USB HID keyboard:** all six typing checks **pass on the board** (text identical, CapsLock, 10 ms per character, unplug and replug). Results in the checklist.
+  - **Next:** power from the keyboard cable (diode on VBUS).
 - **Dictation logic** (`firmware/components/dictation`): the button, the state machine and the LED colours are done and host-tested. There are no GPIO or LED drivers yet.
 
 ## Next steps
 
-1. **After soldering:**
-   - Check with the multimeter: no short between G26 and G27, and neither one to GND.
-   - Plug in the board's USB-C first, then the USB-A cable.
-   - `lsusb` should show `303a:4004` (the prototype keyboard).
-2. **Typing test:**
-   - Check that the Host layout is Canadian Multilingual `ca(multix)`.
-   - Send `t` on the console. The user has 5 s to click into an empty editor.
-   - Go through the checks table in `docs/checklists/step-1-hid-keyboard.md`.
-3. **Power from the keyboard cable:** the last section of that checklist.
+1. ~~D+/D− soldering and typing test~~: done.
+2. **Power from the keyboard cable:** the last section of that checklist.
    - The board's USB-C is unplugged.
    - VBUS → diode (stripe toward the Stamp) → 5V pad.
    - Expect 5V ≥ 3.7 V and 3.3V ≈ 3.3 V.
-4. **Then:**
+3. **Then:**
    - Assign the button, LED and mic pins.
    - Write the GPIO and LED drivers and wire up the dictation state machine.
    - Plug in the ASR service via `asr::Config.sd`/`sd_n`/`microphone`.
@@ -69,6 +62,7 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # ou
 cmake -S tests/host -B build/host && cmake --build build/host && ctest --test-dir build/host   # 7 suites, ASan/UBSan
 ```
 
+- Typing test without a TTY: a script that sends `t` on `/dev/ttyACM0` with pyserial and prints the log; the user runs it with `!` and clicks into an editor.
 - `idf.py monitor` needs a TTY. Without one, read the port with pyserial from the IDF Python environment, after running `export.sh`.
 - To reset the board from that script: `rts=True`, then `False`.
 

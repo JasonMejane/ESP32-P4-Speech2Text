@@ -1,6 +1,6 @@
 # Board checklist, step 1: the HID keyboard types a fixed string
 
-Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **built, not yet run on the board.**
+Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **typing checks passed on the board (2026-11-22)**; the keyboard-cable power check is still to do.
 
 ## Wiring (USB unplugged)
 
@@ -28,12 +28,14 @@ get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 
 | Check | Pass | Result |
 |---|---|---|
-| Host sees the keyboard | `lsusb` shows `303a:4004`; the log says `ready` | |
-| Text | identical to `TEST_TEXT` in `app_main.cpp` (the `’` becomes `'`) | |
-| CapsLock on | the log says `CapsLock on`; `t` gives the same text, letters and accents in the right case, digits still digits | |
-| Speed | the log's `typed in N ms`, about 11–13 ms per character | |
-| Unplug the keyboard while typing | the log says `stopped: the Host is gone`, no crash | |
-| Plug it back | `ready` again, `t` works | |
+| Host sees the keyboard | `lsusb` shows `303a:4004`; the log says `ready` | Pass: `303a:4004 Speech2Text Keyboard` |
+| Text | identical to `TEST_TEXT` in `app_main.cpp` (the `’` becomes `'`) | Pass: identical, Host on KDE Wayland with `ca(multix)` |
+| CapsLock on | the log says `CapsLock on`; `t` gives the same text, letters and accents in the right case, digits still digits | Pass: identical text; log followed the CapsLock state |
+| Speed | the log's `typed in N ms`, about 11–13 ms per character | Pass: 2080 ms for 208 characters, 10 ms each |
+| Unplug the keyboard while typing | the log says `stopped: the Host is gone`, no crash | Pass: stopped after 961 ms, no crash (see note) |
+| Plug it back | `ready` again, `t` works | Pass: `ready`, then typed in 2080 ms |
+
+Note: without VBUS the board cannot see the cable being pulled. Typing stops at once because the Host stops polling, but `Host keyboard: not ready` is logged only at the next plug-in (bus reset). Once the board is powered from the keyboard cable, unplugging turns it off, so this does not matter.
 
 ## Then: powered by the keyboard cable
 
