@@ -70,7 +70,9 @@ With the default CLK drive, the first four runs mounted in 4-bit, then failed th
 
 Fix in the spike firmware: CLK drive 0, CMD12 before each mount, and the next SD setting when a read fails (before, only when a mount failed). All 11 loads since then are clean. Drive 0 at 40 MHz is untested. The fallback path and CMD12 have not been exercised by a failure in this firmware.
 
-Not explained: the DET level changes seen during diagnosis, and sparks while measuring VDD–GND. VDD–GND read 774 / 340 (no short) and the breakout 3.38 V afterwards.
+Not explained: the DET level changes seen during diagnosis.
+
+Sparks were seen while measuring VDD–GND during diagnosis. VDD–GND then read 774 / 340 (no short) and the breakout 3.38 V. Reported gone by the end of 2026-11-22; the cause was not identified.
 
 ## 6. Conclusion
 

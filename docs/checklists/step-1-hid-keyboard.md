@@ -12,7 +12,7 @@ Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **built, not y
 | CC1, CC2 | not needed with a USB-A cable |
 | **VBUS** | **not connected for this step** |
 
-The board is powered by its own USB-C. Leaving VBUS off avoids two supplies on the 5V rail, so the diode is not needed yet. Check first, unplugged: VBUS of the breakout is not touching anything, no short between D+, D− and GND, and none between 3.3V and GND.
+The board is powered by its own USB-C. Leaving VBUS off avoids two supplies on the 5V rail, so the diode is not needed yet. VBUS comes in the last part below. Check first, unplugged: VBUS of the breakout is not touching anything, no short between D+, D− and GND, and none between 3.3V and GND.
 
 ## Run
 
@@ -34,3 +34,17 @@ get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 | Speed | the log's `typed in N ms`, about 11–13 ms per character | |
 | Unplug the keyboard while typing | the log says `stopped: the Host is gone`, no crash | |
 | Plug it back | `ready` again, `t` works | |
+
+## Then: powered by the keyboard cable
+
+Do this after the checks above. Unplug **both** cables, then wire VBUS → diode anode, cathode (the stripe) → Stamp **5V** pad. Keep the board's own USB-C **unplugged**: whether the 5V pad is isolated from that connector's VBUS has not been checked, so don't power both at once.
+
+Before plugging in, with the multimeter: no short between 5V and GND, and the diode conducts only from VBUS to the 5V pad.
+
+| Check | Pass | Result |
+|---|---|---|
+| 5V pad, DC volts | ≥ 3.7 V (spec, section 4) | |
+| 3.3V pad, DC volts | about 3.3 V | |
+| Host sees the keyboard | `lsusb` shows `303a:4004` | |
+
+There is no console in this setup, so `t` is not available: typing is checked above.
