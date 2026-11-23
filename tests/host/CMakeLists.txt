@@ -20,21 +20,26 @@ set(COMPONENTS ${CMAKE_CURRENT_LIST_DIR}/../../firmware/components)
 add_library(keyboard STATIC ${COMPONENTS}/keyboard/src/cms_layout.cpp ${COMPONENTS}/keyboard/src/utf8.cpp
                             ${COMPONENTS}/keyboard/src/text_typer.cpp)
 target_include_directories(keyboard PUBLIC ${COMPONENTS}/keyboard/include)
-# as the firmware: no exceptions, no RTTI
-target_compile_options(keyboard PRIVATE -Wall -Wextra -Werror -fno-exceptions -fno-rtti)
-if(COVERAGE)
-    target_compile_options(keyboard PRIVATE --coverage -O0)
-    target_link_options(keyboard PUBLIC --coverage)
-endif()
-if(SANITIZE)
-    target_compile_options(keyboard PUBLIC -fsanitize=address,undefined -fno-sanitize=vptr) # vptr needs RTTI
-    target_link_options(keyboard PUBLIC -fsanitize=address,undefined)
-endif()
+add_library(dictation STATIC ${COMPONENTS}/dictation/src/button.cpp ${COMPONENTS}/dictation/src/state_machine.cpp
+                             ${COMPONENTS}/dictation/src/led_pattern.cpp)
+target_include_directories(dictation PUBLIC ${COMPONENTS}/dictation/include)
+foreach(lib keyboard dictation)
+    # as the firmware: no exceptions, no RTTI
+    target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror -fno-exceptions -fno-rtti)
+    if(COVERAGE)
+        target_compile_options(${lib} PRIVATE --coverage -O0)
+        target_link_options(${lib} PUBLIC --coverage)
+    endif()
+    if(SANITIZE)
+        target_compile_options(${lib} PUBLIC -fsanitize=address,undefined -fno-sanitize=vptr) # vptr needs RTTI
+        target_link_options(${lib} PUBLIC -fsanitize=address,undefined)
+    endif()
+endforeach()
 
 enable_testing()
-foreach(t test_utf8 test_cms_layout test_text_typer)
+foreach(t test_utf8 test_cms_layout test_text_typer test_button test_state_machine test_led_pattern)
     add_executable(${t} ${t}.cpp)
-    target_link_libraries(${t} PRIVATE keyboard unity)
+    target_link_libraries(${t} PRIVATE keyboard dictation unity)
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 

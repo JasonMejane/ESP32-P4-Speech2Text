@@ -40,13 +40,13 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 
 - A Press only counts if it **starts in Ready**. It is ignored in Booting, Error and Finishing, so Transcripts never interleave.
 - A Press ends on release, or at the **Press Cap of 120 s**, which acts as if the button were released. The cap is a safety net against a stuck button.
-- Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready.
+- Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready. If the Press typed nothing, no space either (decided while writing the state machine; to confirm).
 - Only **final** words are typed. The Model never revises committed tokens, so no backspacing is needed. A word split by the decoder's timeout can continue without a space (the `cont` flag), so join it correctly.
 - Text is typed as the Model produces it: mixed case and punctuation.
 - A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port. CMS types all printable ASCII but `^`, `` ` `` and `~` (dead keys), and é è à ç ù with their capitals. Curly quotes and long dashes are typed as their plain forms.
 - **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; that behaviour is still to be tested.
 - Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
-- Not yet discussed: the Host keyboard going away (unplug or suspend) **during** Listening or Finishing. The assumption is to abort the Press and go to Error. Confirm it.
+- Not yet discussed: the Host keyboard going away (unplug or suspend) **during** Listening or Finishing. The assumption, now in the state machine, is to abort the Press and go to Error, then back to Ready once the Host is back **and** the recogniser has finished flushing. Confirm it.
 
 ## 4. Hardware
 
