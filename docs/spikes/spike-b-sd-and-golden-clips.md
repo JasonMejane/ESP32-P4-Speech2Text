@@ -4,7 +4,7 @@ Goal: check that the full Model loads from our SD wiring, that it reproduces esp
 
 Prerequisite: [Spike A](spike-a-chip-and-kernels.md) passed ([results](spike-a-results.md): chip v1.3, so the v1 build applies). Reuse its scratch clone, `~/spikes/esp32-pie-asr`.
 
-**Status (2026-11-09):** step 3, the software, is done and builds. Steps 1, 2 and 4 (wiring, card, run) are still to do.
+**Status (2026-11-22):** done. [Results](spike-b-results.md): conditional pass (SD at 20 MHz, the card's limit).
 
 ## The scratch clone
 
@@ -22,6 +22,7 @@ Local branch `spike-b-m5stamp`, on top of `68fcf81`:
 |---|---|
 | `a6f0ea8` | Spike A's `pieasr/tests/target/sdkconfig.v1` |
 | `761b140` | Spike B: the step 3 patches and `firmwares/spike_b/` |
+| `5dcb3b7` | New SD pins (G17–G23), DET log line, CLK drive 0, CMD12 before mounting, fallback on a failed read, 2026-11-22 |
 
 The clone has no global git identity on this machine, so its local `user.name` and `user.email` were copied from this repo.
 
@@ -46,20 +47,24 @@ Proposed pins, from the free set G2–G8, G10, G12–G23, G39. Check them agains
 | SD signal | Stamp pad | Pull-up |
 |---|---|---|
 | CLK | G23 | none |
-| CMD | G21 | 10 kΩ to 3.3 V |
-| D0 | G22 | 10 kΩ to 3.3 V |
-| D1 | G18 | 10 kΩ to 3.3 V |
-| D2 | G17 | 10 kΩ to 3.3 V |
-| D3 | G20 | 10 kΩ to 3.3 V |
+| CMD | G21 | 47 kΩ, on the breakout |
+| D0 | G22 | 47 kΩ, on the breakout |
+| D1 | G18 | 47 kΩ, on the breakout |
+| D2 | G17 | 47 kΩ, on the breakout |
+| D3 | G20 | 47 kΩ, on the breakout |
 | DET | G19 | none |
 | VDD | 3.3V | 10 µF + 100 nF at the card |
 | GND | GND | |
 
-Skip any pull-up the breakout already has. Keep the wires under 10 cm and of similar length. If 40 MHz reads fail, drop to 20 MHz.
+DET is the breakout's card-detect switch. The firmware turns on the internal pull-up, logs the level, and never uses it to allow or block the mount: its polarity depends on the breakout, and IDF's own card detect is active low. The spike runs the same with DET unconnected.
 
-That leaves other ports for the mic (I2S), button and LED later.
+Before powering on, check with a multimeter: no short between 3.3V and GND, and each signal has continuity to the right pad.
 
-## 2. The card
+The breakout has 47 kΩ pull-ups on CMD and D0–D3, so no external ones are added. The SD specification allows 10–100 kΩ, and the firmware also turns on the chip's internal pull-ups in parallel. If the card isn't detected or 4-bit fails, adding 10 kΩ on those lines is one thing to try. Keep the wires under 10 cm and of similar length. If 40 MHz reads fail, drop to 20 MHz.
+
+That leaves G2–G8, G10, G12–G16 and G39 for the mic (I2S), button and LED later.
+
+## 2. The card (prepared by hand, 2026-11-22; the firmware checks the CRC)
 
 Format it FAT32. Get the Model either way:
 - Run upstream's `models/download.py --card <mount point>` (read the script first).
@@ -67,17 +72,17 @@ Format it FAT32. Get the Model either way:
 
 Copy the file to the card's top folder.
 
-## 3. Patch the clone (done: `761b140`)
+## 3. Patch the clone (done: `761b140`, then `5dcb3b7`)
 
 This section records what was done, including where it differs from the original plan.
 
 1. **`p4sdcard`:**
    - `Config` gets `int slot = 0;`, and `card.cpp` uses `host.slot = c.slot`.
    - The P4 defines `CONFIG_SOC_SDMMC_USE_GPIO_MATRIX` (`=y` in the effective sdkconfig), so the pin fields are applied. `card.cpp` now stops with an `#error` on a target without it, rather than silently skipping the pins.
-   - The internal pull-ups are turned on (`SDMMC_SLOT_FLAG_INTERNAL_PULLUP`). They are weak, so the external 10 kΩ pull-ups are still needed.
-2. **`model_loader.cpp`:** opens slot 1 with `ldo_channel = -1` and pins G12–G17. If a mount fails, it tries the next setting: **4-bit 40 MHz → 4-bit 20 MHz → 1-bit 20 MHz**. It logs the setting that mounted, the clock actually reached, and the card's name and size:
+   - The internal pull-ups are turned on (`SDMMC_SLOT_FLAG_INTERNAL_PULLUP`). They add to the breakout's 47 kΩ ones and don't replace them.
+2. **`model_loader.cpp`:** opens slot 1 with `ldo_channel = -1` and the pins of step 1. It logs DET (`ASR SD DET (G19) reads N`) before mounting; `asr_service` gets `esp_driver_gpio` in its `PRIV_REQUIRES` for that. CLK uses drive strength 0 and a CMD12 is sent before each mount (why: [results](spike-b-results.md), section 5). If a mount **or the Model read** fails, it tries the next setting: **4-bit 40 MHz → 4-bit 20 MHz → 4-bit 10 MHz → 1-bit 20 MHz**. It logs the setting that mounted, the clock actually reached, and the card's name and size:
    ```
-   ASR SD mounted: slot 1, 4-bit, asked 40000 kHz, running 40000 kHz; card "XXXXX", NNN bytes
+   ASR SD mounted: slot 1, 4-bit, asked 40000 kHz, running 40000 kHz, CLK drive 0; card "XXXXX", NNN bytes
    ```
 3. **`audio_ring.cpp`:** `audio_open()` returns `true` without opening `p4mic`. This is a spike-only stub.
 4. **App `firmwares/spike_b/`:**
@@ -95,7 +100,7 @@ This section records what was done, including where it differs from the original
    idf.py -D IDF_TARGET=esp32p4 -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.v1" build
    grep -E "REV_LESS_V3|SPIRAM_SPEED_|CPU_FREQ_MHZ=|L2_CACHE_(256KB|LINE_128B)|CONSOLE_USB_SERIAL_JTAG=|SOC_SDMMC_USE_GPIO_MATRIX" sdkconfig
    ```
-   Checked on 2026-11-09: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, both L2 options `=y`, `CONSOLE_USB_SERIAL_JTAG=y`, `SOC_SDMMC_USE_GPIO_MATRIX=y`. The image is `0x231490` bytes, which leaves 63 % of the app partition free.
+   Checked on 2026-11-22, after the pin change: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, both L2 options `=y`, `CONSOLE_USB_SERIAL_JTAG=y`, `SOC_SDMMC_USE_GPIO_MATRIX=y`. The disassembly of `libasr_service.a` shows the new pins. All 8 entries of `golden.inc` match `golden.json`. The image is `0x2314e0` bytes, which leaves 63 % of the app partition free.
 
 ## 4. Run and capture
 
@@ -106,7 +111,14 @@ idf.py -p /dev/ttyACM0 flash monitor | tee logs/spike_b.txt   # wait for "SPIKE 
 grep -a "SPIKE\|ASR" logs/spike_b.txt | tr -d '\r'
 ```
 
+From a shell without a terminal (e.g. when Claude runs it), give the monitor one with `script`:
+
+```bash
+timeout 300 script -qefc "idf.py -p /dev/ttyACM0 flash monitor" logs/spike_b.txt
+```
+
 What the log shows:
+- `ASR SD DET (G19) reads N`: the card-detect level. For information only.
 - `ASR SD mounted: ...`: the bus width and clock reached, and the card.
 - `ASR model read from the microSD card (...): N bytes in T ms`: the load time. The CRC was checked, otherwise this line doesn't appear. `ASR model ready: init ... ms` follows it.
 - `SPIKE ready N ms after boot` and `SPIKE mem before the clips: ...`.
@@ -137,4 +149,5 @@ If anything fails, record the cause before choosing a fallback (ADR 0002):
 - Mean, median and max chunk time; x real time.
 - PSRAM and internal RAM free, before and after.
 - Verdict, and the cause if it failed.
-- The patches as a diff: `git -C ~/spikes/esp32-pie-asr diff 68fcf81 spike-b-m5stamp > docs/spikes/spike-b.patch`. They include Spike A's `sdkconfig.v1`, and they are the starting point for our fork.
+- The DET level with the card in, as logged.
+- The patches as a diff: `git -C ~/spikes/esp32-pie-asr diff 68fcf81 spike-b-m5stamp > docs/spikes/spike-b.patch`. Generated on 2026-11-22; regenerate it if the clone changes. They include Spike A's `sdkconfig.v1`, and they are the starting point for our fork.
