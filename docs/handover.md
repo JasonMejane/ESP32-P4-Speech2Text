@@ -18,7 +18,7 @@ Where the work stands, for picking it up in a fresh session.
   - Settings: CLK drive strength 0, internal pull-ups, CMD12 "unstick" before mounting.
   - Runs at 4-bit **20 MHz**, the most the SU02G card accepts.
   - See ADR 0003 and `docs/spikes/spike-b-results.md`.
-- **USB keyboard to the PC (Host):** a USB-A cable soldered to D+ **G27**, D− **G26**, GND. **VBUS is not connected** until the last part of the step 1 checklist. No CC resistors are needed: the Host end is USB-A.
+- **USB keyboard to the PC (Host):** a USB-A cable soldered to D+ **G27**, D− **G26**, GND. VBUS → 1N5817 → **5VIN** pad. No CC resistors are needed: the Host end is USB-A.
 - The board's own USB-C (USB-Serial-JTAG, `303a:1001`, `/dev/ttyACM0`) is for power, the console and flashing.
 - Free GPIOs for the button, LED and mic: G2–G8, G10, G12–G16, G39 (not assigned yet).
 - The sparks seen earlier are gone; their cause was never found. The DET level changes are also unexplained.
@@ -33,16 +33,14 @@ Where the work stands, for picking it up in a fresh session.
   - Model read in 6.5 s (4.1 MB/s); ready 7.9 s after boot.
   - 938 ms mean and 971 ms max per 1280 ms chunk (0.73× real time).
 - **Step 1, USB HID keyboard:** all six typing checks **pass on the board** (text identical, CapsLock, 10 ms per character, unplug and replug). Results in the checklist.
-  - **Next:** power from the keyboard cable (diode on VBUS).
+  - Power from the keyboard cable also passes: 1N5817 to **5VIN**, 4.72 V on 5VIN and 3.36 V on 3.3V (idle). **Step 1 is done.**
+  - Never plug both cables: whether 5VIN is tied to the USB-C VBUS is unchecked. Flash and log over USB-C with the USB-A cable unplugged.
 - **Dictation logic** (`firmware/components/dictation`): the button, the state machine and the LED colours are done and host-tested. There are no GPIO or LED drivers yet.
 
 ## Next steps
 
 1. ~~D+/D− soldering and typing test~~: done.
-2. **Power from the keyboard cable:** the last section of that checklist.
-   - The board's USB-C is unplugged.
-   - VBUS → diode (stripe toward the Stamp) → 5V pad.
-   - Expect 5V ≥ 3.7 V and 3.3V ≈ 3.3 V.
+2. ~~Power from the keyboard cable~~: done. Re-measure 5VIN while the ASR runs (≥ 3.7 V).
 3. **Then:**
    - Assign the button, LED and mic pins.
    - Write the GPIO and LED drivers and wire up the dictation state machine.

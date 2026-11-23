@@ -1,6 +1,6 @@
 # Board checklist, step 1: the HID keyboard types a fixed string
 
-Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **typing checks passed on the board (2026-11-22)**; the keyboard-cable power check is still to do.
+Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **all checks passed on the board (2026-11-22).**
 
 ## Wiring (USB unplugged)
 
@@ -45,8 +45,10 @@ Before plugging in, with the multimeter: no short between 5V and GND, and the di
 
 | Check | Pass | Result |
 |---|---|---|
-| 5V pad, DC volts | ≥ 3.7 V (spec, section 4) | |
-| 3.3V pad, DC volts | about 3.3 V | |
-| Host sees the keyboard | `lsusb` shows `303a:4004` | |
+| 5V pad, DC volts | ≥ 3.7 V (spec, section 4) | Pass: 4.72 V on 5VIN, 1N5817, firmware idle |
+| 3.3V pad, DC volts | about 3.3 V | Pass: 3.36 V |
+| Host sees the keyboard | `lsusb` shows `303a:4004` | Pass |
+
+On the M5Stamp P4 the pad is labelled **5VIN**. The 5V reading was taken with the firmware idle; the spec asks for ≥ 3.7 V while recognising speech, so measure again once the ASR runs. Still unchecked: whether 5VIN is tied to the board's USB-C VBUS (measure 5VIN with only the USB-C plugged in); until then, never plug both.
 
 There is no console in this setup, so `t` is not available: typing is checked above.
