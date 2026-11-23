@@ -9,7 +9,7 @@ Firmware: `firmware/` (no Model, mic, button or LED yet). Status: **built, not y
 | D+ (A6/B6) | G27 |
 | D− (A7/B7) | G26 |
 | GND | GND |
-| CC1, CC2 | 5.1 kΩ to GND each, if not on the breakout |
+| CC1, CC2 | not needed with a USB-A cable |
 | **VBUS** | **not connected for this step** |
 
 The board is powered by its own USB-C. Leaving VBUS off avoids two supplies on the 5V rail, so the diode is not needed yet. Check first, unplugged: VBUS of the breakout is not touching anything, no short between D+, D− and GND, and none between 3.3V and GND.
@@ -21,7 +21,7 @@ get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 ```
 
 1. Plug the board's own USB-C, flash, open the monitor.
-2. Plug the keyboard USB-C into the Host. The log shows `Host keyboard: ready`.
+2. Plug the keyboard's USB-A cable (a data cable, not charge-only) into the Host. The log shows `Host keyboard: ready`.
 3. Put an empty text editor in focus, press `t` in the monitor, then go back to the editor within 5 s.
 
 ## Check

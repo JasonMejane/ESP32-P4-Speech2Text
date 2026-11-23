@@ -70,7 +70,7 @@ Keyboard USB (pins confirmed on the M5Stamp P4 schematic of 2026-03-16):
 | GND | GND |
 | D+ (A6/B6) | **G27** (GPIO27/USB1P1_1+) |
 | D− (A7/B7) | **G26** (GPIO26/USB1P1_1−) |
-| CC1, CC2 | 5.1 kΩ to GND each, if not already on the breakout |
+| CC1, CC2 | not needed: the Host end is always USB-A. Only a USB-C to USB-C cable needs 5.1 kΩ to GND on each |
 
 Keep D+/D− short (under 10 cm) and twisted. No external pull-ups. Optional ESD protection: USBLC6-2SC6.
 
