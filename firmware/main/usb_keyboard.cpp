@@ -65,6 +65,7 @@ extern "C" void tud_hid_set_report_cb(uint8_t, uint8_t, hid_report_type_t type, 
 bool UsbKeyboard::start()
 {
     tinyusb_config_t c = TINYUSB_CONFIG_FULL_SPEED(nullptr, nullptr); // the P4's default is the high-speed port
+    c.task.xCoreID = 0; // esp_tinyusb pins its task to core 1 by default, where the Model's worker would starve it
     c.descriptor.device = &DEVICE;
     c.descriptor.string = STRINGS;
     c.descriptor.string_count = sizeof STRINGS / sizeof STRINGS[0];

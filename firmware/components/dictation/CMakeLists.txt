@@ -1,2 +1,4 @@
-idf_component_register(SRCS "src/button.cpp" "src/state_machine.cpp" "src/led_pattern.cpp"
-                       INCLUDE_DIRS "include")
+idf_component_register(SRCS "src/button.cpp" "src/state_machine.cpp" "src/led_pattern.cpp" "src/word_feed.cpp"
+                            "src/recogniser_watch.cpp" "src/stand_in_recogniser.cpp"
+                       INCLUDE_DIRS "include"
+                       REQUIRES keyboard)

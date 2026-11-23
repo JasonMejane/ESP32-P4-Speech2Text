@@ -1,0 +1,64 @@
+# Board checklist, step 2: the button, the LED and the state machine
+
+Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER`): no SD card, no microphone. The stand-in "loads" in 3 s; each Press types `press N` 2 s after release; a Press under 1 s types nothing. Status: **written, not built yet** (no toolchain on the dev PC).
+
+## Wiring (both cables unplugged)
+
+| Part | Stamp |
+|---|---|
+| Push-to-Talk Button | **G0** and GND (internal pull-up) |
+| WS2812 DIN | **G1** |
+| WS2812 VDD | **5VIN** (spec, section 4) |
+| WS2812 GND | GND |
+
+G0/G1 are the 32 kHz crystal pins; the firmware uses the internal RC clock (`CONFIG_RTC_CLK_SRC_INT_RC`). Check first, unplugged: no short between 5VIN, 3.3V and GND.
+
+**Never plug both cables.** Whether 5VIN is tied to the board's USB-C VBUS is still unchecked.
+
+## Run
+
+```bash
+get_idf6 && cd firmware
+idf.py -B build-stand-in -D SDKCONFIG=build-stand-in/sdkconfig \
+       -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.stand_in" -p /dev/ttyACM0 flash monitor
+```
+
+1. Keyboard cable unplugged. Plug the board's USB-C, flash, open the monitor.
+2. Do the console checks below. Then unplug the USB-C.
+3. Plug **only** the keyboard cable (USB-A end into the Host): the board runs from 5VIN, no console. Put an empty text editor in focus, do the LED and button checks by eye.
+
+## Check: USB-C only (console, no LED expectations)
+
+On USB-C power alone 5VIN may be unpowered, so the LED may stay dark: ignore it here.
+
+| Check | Pass | Result |
+|---|---|---|
+| 5VIN with only the USB-C plugged, DC volts | note the value: about 5 V means 5VIN is tied to USB-C VBUS | |
+| Boot | log `stand-in recogniser`, `state: Booting` | |
+| Stand-in loaded, no Host | after 3 s: `Model loaded`, `state: Error` | |
+| Button | `button down` / `button up` once per press, no bounce; no state change (Error) | |
+| `l` in the monitor | `mic: no level yet` | |
+| `f` in the monitor | `Model failure (faked): Error until reboot` | |
+
+## Check: keyboard cable only (USB-A, LED and editor)
+
+No console: the LED colours are watched by eye, and each Press shows up as `press N` typed into the editor.
+
+| Check | Pass | Result |
+|---|---|---|
+| Boot | LED blue, breathing; then dim green after about 3 s | |
+| Press 2 s | solid red while held, amber for 2 s after release, then `press 1` and one space in the editor, dim green | |
+| Second Press 2 s | `press 2 ` follows: the numbers count Presses, one per press, no bounce | |
+| Press under 1 s | red, amber, nothing typed (no space), dim green | |
+| Press during amber | ignored: no extra `press N` | |
+| Press Cap | hold over 120 s: amber at 120 s while still held, then `press N` | |
+| Hold the button while plugging in | no Press until it is released and pressed again | |
+| Colours steady | no flicker, no wrong colour, no dark LED over a few minutes (see the margin below) | |
+
+## WS2812 logic-level margin
+
+The LED runs from 5VIN (≈ 4.72 V measured on the keyboard cable), so its DIN needs a high of at least 0.7 × VDD ≈ 3.3 V, and the GPIO gives exactly 3.3 V: no margin. If the colours are flaky (wrong colours, flicker, dark LED):
+
+- a level shifter on DIN (e.g. 74AHCT1G125 powered from 5VIN);
+- a diode in series with the LED's VDD (≈ 0.7 V drop lowers the threshold to ≈ 2.8 V);
+- a 3.3 V-tolerant part: SK6812 or WS2812B-V5.

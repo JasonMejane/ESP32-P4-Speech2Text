@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "asr_recogniser.hpp"
+#include <algorithm>
+#include <cstring>
+#include "asr_service.hpp"
+#include "transcript.hpp"
+
+using dictation::FinalWord;
+using dictation::RecogniserEvent;
+using dictation::RecogniserStatus;
+
+namespace {
+
+bool is_loaded(asr::State state)
+{
+    return state == asr::IDLE || state == asr::LISTENING || state == asr::FINISHING;
+}
+
+// WAITING_MODEL with a reason: no card, no model or a damaged one. The service does not try the card again.
+bool has_failed(asr::State state)
+{
+    return state == asr::FAILED || (state == asr::WAITING_MODEL && asr::waiting_reason()[0] != '\0');
+}
+
+RecogniserStatus read_status()
+{
+    const asr::State state = asr::state();
+    RecogniserStatus status;
+    status.loaded = is_loaded(state);
+    status.failed = has_failed(state);
+    status.streams_done = asr::streams_done();
+    return status;
+}
+
+} // namespace
+
+uint32_t AsrTranscript::generation() { return transcript::generation(); }
+
+uint32_t AsrTranscript::final_words()
+{
+    transcript::lock();
+    const int count = transcript::words();
+    transcript::unlock();
+    return static_cast<uint32_t>(count);
+}
+
+FinalWord AsrTranscript::word(uint32_t index)
+{
+    transcript::lock();
+    const transcript::Word &word = transcript::word(static_cast<int>(index));
+    const size_t length = std::min<size_t>(word.len, MAX_WORD_BYTES);
+    memcpy(text_, transcript::text(word), length);
+    const FinalWord copy{{text_, length}, word.space, word.cont};
+    transcript::unlock();
+    return copy;
+}
+
+void AsrRecogniser::start(uint32_t)
+{
+    stop_requested_ = false;
+    watch_.started(asr::streams_done());
+    feed_.start(transcript_.generation());
+    asr::request_start();
+}
+
+void AsrRecogniser::stop(uint32_t now_ms)
+{
+    stop_requested_ = true;
+    watch_.stopping(now_ms);
+    asr::request_stop();
+}
+
+// A second stop could reach the service after this stream, and end the next Press
+void AsrRecogniser::abort(uint32_t now_ms)
+{
+    feed_.abort();
+    if (!stop_requested_)
+        stop(now_ms);
+}
+
+RecogniserEvent AsrRecogniser::poll(uint32_t now_ms)
+{
+    if (pending_ != RecogniserEvent::None)
+        return take_pending();
+    if (!feed_.type_new_words(transcript_))
+        return RecogniserEvent::TypingFailed;
+    return type_last_words(watch_.poll(read_status(), now_ms));
+}
+
+// The words made final by the stream's end. A failure first, so that the Press ends aborted.
+RecogniserEvent AsrRecogniser::type_last_words(RecogniserEvent event)
+{
+    if (event != RecogniserEvent::PressFinished || feed_.type_new_words(transcript_))
+        return event;
+    pending_ = event;
+    return RecogniserEvent::TypingFailed;
+}
+
+RecogniserEvent AsrRecogniser::take_pending()
+{
+    const RecogniserEvent event = pending_;
+    pending_ = RecogniserEvent::None;
+    return event;
+}

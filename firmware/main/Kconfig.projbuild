@@ -1,0 +1,11 @@
+menu "Speech2Text"
+
+    config SPEECH2TEXT_STAND_IN_RECOGNISER
+        bool "Stand-in recogniser instead of the Model (step 2)"
+        default n
+        help
+            For checking the button, the LED and the state machine without a microSD card or a microphone: the
+            stand-in "loads" in 3 s and each Press types "press N" 2 s after release (nothing for a Press under 1 s).
+            Off: the Model from the microSD card and the I2S microphone.
+
+endmenu

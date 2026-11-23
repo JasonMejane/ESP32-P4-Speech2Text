@@ -8,6 +8,16 @@ CONFIG_SPIRAM_SPEED_200M=y
 CONFIG_IDF_EXPERIMENTAL_FEATURES=y
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
+# the Model's settings, as third_party/esp32-pie-asr/firmwares/golden_clips (+ its sdkconfig.v1 above)
+CONFIG_CACHE_L2_CACHE_256KB=y
+CONFIG_CACHE_L2_CACHE_LINE_128B=y
+# asr::run() takes the main task: the encoder's chunks need 32 KB
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768
+# as golden_clips: the chunk computations starve the idle tasks the watchdog checks
+CONFIG_ESP_TASK_WDT_EN=n
+CONFIG_FATFS_LFN_HEAP=y
+# G0/G1 are the 32 kHz crystal pins, used here for the button and the LED
+CONFIG_RTC_CLK_SRC_INT_RC=y
 # 1 ms ticks: the 5 ms between HID reports is less than a tick at the default 100 Hz
 CONFIG_FREERTOS_HZ=1000
 # logs on the board's own USB-C; the keyboard is on the full-speed pads

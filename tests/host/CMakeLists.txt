@@ -21,9 +21,20 @@ add_library(keyboard STATIC ${COMPONENTS}/keyboard/src/cms_layout.cpp ${COMPONEN
                             ${COMPONENTS}/keyboard/src/text_typer.cpp)
 target_include_directories(keyboard PUBLIC ${COMPONENTS}/keyboard/include)
 add_library(dictation STATIC ${COMPONENTS}/dictation/src/button.cpp ${COMPONENTS}/dictation/src/state_machine.cpp
-                             ${COMPONENTS}/dictation/src/led_pattern.cpp)
+                             ${COMPONENTS}/dictation/src/led_pattern.cpp ${COMPONENTS}/dictation/src/word_feed.cpp
+                             ${COMPONENTS}/dictation/src/recogniser_watch.cpp
+                             ${COMPONENTS}/dictation/src/stand_in_recogniser.cpp)
 target_include_directories(dictation PUBLIC ${COMPONENTS}/dictation/include)
-foreach(lib keyboard dictation)
+target_link_libraries(dictation PUBLIC keyboard)
+add_library(microphone STATIC ${COMPONENTS}/microphone/src/mic_samples.cpp ${COMPONENTS}/microphone/src/mic_level.cpp)
+target_include_directories(microphone PUBLIC ${COMPONENTS}/microphone/include)
+# main's recogniser glue, against the test's fakes of the fork's asr:: and transcript:: functions
+set(MAIN ${CMAKE_CURRENT_LIST_DIR}/../../firmware/main)
+add_library(asr_glue STATIC ${MAIN}/asr_recogniser.cpp)
+target_include_directories(asr_glue PUBLIC ${MAIN}
+                           ${CMAKE_CURRENT_LIST_DIR}/../../third_party/esp32-pie-asr/components/asr_service/include)
+target_link_libraries(asr_glue PUBLIC dictation)
+foreach(lib keyboard dictation microphone asr_glue)
     # as the firmware: no exceptions, no RTTI
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror -fno-exceptions -fno-rtti)
     if(COVERAGE)
@@ -37,9 +48,10 @@ foreach(lib keyboard dictation)
 endforeach()
 
 enable_testing()
-foreach(t test_utf8 test_cms_layout test_text_typer test_button test_state_machine test_led_pattern)
+foreach(t test_utf8 test_cms_layout test_text_typer test_button test_state_machine test_led_pattern test_word_feed
+          test_recogniser_watch test_stand_in_recogniser test_mic_samples test_mic_level test_asr_recogniser)
     add_executable(${t} ${t}.cpp)
-    target_link_libraries(${t} PRIVATE keyboard dictation unity)
+    target_link_libraries(${t} PRIVATE keyboard dictation microphone asr_glue unity)
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 

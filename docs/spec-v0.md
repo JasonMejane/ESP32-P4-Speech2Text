@@ -1,6 +1,6 @@
 # Spec v0: ESP32-P4 Speech2Text
 
-Status: **firmware started ([step 1](checklists/step-1-hid-keyboard.md): built, not yet run on the board). [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
+Status: **firmware: [step 1](checklists/step-1-hid-keyboard.md) passed on the board; steps 2–4 written, not yet built ([2](checklists/step-2-button-led.md), [3](checklists/step-3-mic-and-model.md), [4](checklists/step-4-dictation.md)). [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
 Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
 
 ## 1. What it is
@@ -40,13 +40,14 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 
 - A Press only counts if it **starts in Ready**. It is ignored in Booting, Error and Finishing, so Transcripts never interleave.
 - A Press ends on release, or at the **Press Cap of 120 s**, which acts as if the button were released. The cap is a safety net against a stuck button.
-- Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready. If the Press typed nothing, no space either (decided while writing the state machine; to confirm).
+- Finishing lasts about 2 s, the Model's word-finalisation delay. Then the device types **one Trailing Space** (no Enter) and returns to Ready. If the Press typed nothing, no space either.
 - Only **final** words are typed. The Model never revises committed tokens, so no backspacing is needed. A word split by the decoder's timeout can continue without a space (the `cont` flag), so join it correctly.
 - Text is typed as the Model produces it: mixed case and punctuation.
 - A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port. CMS types all printable ASCII but `^`, `` ` `` and `~` (dead keys), and é è à ç ù with their capitals. Curly quotes and long dashes are typed as their plain forms.
 - **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; that behaviour is still to be tested.
 - Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
-- Not yet discussed: the Host keyboard going away (unplug or suspend) **during** Listening or Finishing. The assumption, now in the state machine, is to abort the Press and go to Error, then back to Ready once the Host is back **and** the recogniser has finished flushing. Confirm it.
+- The Host keyboard going away (unplug or suspend), or a typing failure, **during** Listening or Finishing aborts the Press: nothing more is typed, the device goes to Error, then back to Ready once the Host is back **and** the recogniser has finished flushing.
+- Finishing that has not ended after 10 s means the recogniser is stuck: Error until a reboot, as a Model failure.
 
 ## 4. Hardware
 
@@ -76,7 +77,7 @@ Keep D+/D− short (under 10 cm) and twisted. No external pull-ups. Optional ESD
 
 SD (proposed): CLK G23, CMD G21, D0 G22, D1 G18, D2 G17, D3 G20, DET G19 (card detect, only logged). CLK drive strength 0 (Spike B). Pull-ups on CMD and D0–D3: the breakout's built-in 47 kΩ. 10 µF + 100 nF at the card.
 
-Still to assign: I2S mic (BCLK, WS, SD; L/R pin tied to GND), button, LED data. Use G2–G8, G10, G12–G16 and G39.
+I2S mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Button **G0**, LED data **G1** (the 32 kHz crystal pins: the RTC clock runs on the internal RC). Still free: G2–G7, G13–G16 and G39.
 Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G41/G52 (Ethernet, if used).
 
 ## 5. Software
@@ -124,10 +125,8 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 
 ## 9. Open questions
 
-- The Host keyboard disappearing during Listening or Finishing (§3).
-- Final pins for the mic, button and LED.
 - Behaviour of CMS digits under CapsLock on Linux. The xkb tables are right (`tests/host/test_cms_xkb.cpp`); still to see on a desktop, in the step 1 checklist.
-- MS3625 actual specs (bit depth, sensitivity). Measure the signal level on the device; it may need a gain like upstream's `set_gain`.
+- MS3625 actual specs (bit depth, sensitivity). The gain is fixed at build time in our driver (`MIC_GAIN`, ×4 ≈ +12 dB); measure the level on the device (console `l`) and tune it.
 - Windows support in v0: "desired", to be tested once Linux works.
 
 ## 10. Key facts from research (Nov 2026)
