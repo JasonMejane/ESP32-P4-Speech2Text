@@ -26,10 +26,6 @@ constexpr uint32_t READ_ERROR_PAUSE_MS = 10;
 i2s_chan_handle_t s_channel = nullptr;
 std::atomic<uint32_t> s_overflows{0};
 uint32_t s_overflows_seen = 0;
-microphone::LevelMeter s_meter;
-portMUX_TYPE s_level_lock = portMUX_INITIALIZER_UNLOCKED;
-microphone::Level s_level;
-bool s_has_level = false;
 bool s_read_error_logged = false;
 
 // The driver drops its oldest buffer when the reader is late
@@ -39,7 +35,7 @@ bool IRAM_ATTR count_overflow(i2s_chan_handle_t, i2s_event_data_t *, void *)
     return false;
 }
 
-i2s_std_config_t std_config()
+i2s_std_config_t build_std_config()
 {
     i2s_std_config_t config = {};
     config.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(SAMPLE_RATE);
@@ -63,7 +59,7 @@ esp_err_t create_channel()
 
 esp_err_t start_channel()
 {
-    const i2s_std_config_t config = std_config();
+    const i2s_std_config_t config = build_std_config();
     if (const esp_err_t error = i2s_channel_init_std_mode(s_channel, &config); error != ESP_OK)
         return error;
     i2s_event_callbacks_t callbacks = {};
@@ -79,17 +75,6 @@ uint32_t take_lost()
     const uint32_t lost = (overflows - s_overflows_seen) * DMA_FRAMES;
     s_overflows_seen = overflows;
     return lost;
-}
-
-void measure(const int16_t *pcm, int count)
-{
-    if (!s_meter.add(pcm, count))
-        return;
-    const microphone::Level level = s_meter.level();
-    portENTER_CRITICAL(&s_level_lock);
-    s_level = level;
-    s_has_level = true;
-    portEXIT_CRITICAL(&s_level_lock);
 }
 
 // The audio task (core 0, priority 7) calls read() again at once: without a pause it would starve the core
@@ -132,17 +117,7 @@ int read(int16_t *pcm, int count, uint32_t *lost, uint32_t timeout_ms)
         return fail_read(error);
     const int samples = static_cast<int>(bytes / sizeof slots[0]);
     microphone::convert_samples(slots, pcm, samples);
-    measure(pcm, samples);
     return samples;
-}
-
-bool last_level(microphone::Level &level)
-{
-    portENTER_CRITICAL(&s_level_lock);
-    level = s_level;
-    const bool has_level = s_has_level;
-    portEXIT_CRITICAL(&s_level_lock);
-    return has_level;
 }
 
 } // namespace i2s_microphone

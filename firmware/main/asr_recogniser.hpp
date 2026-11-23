@@ -10,7 +10,7 @@
 // The service's Transcript: each word copied out under its lock, so typing never holds it
 class AsrTranscript final : public dictation::WordSource {
 public:
-    static constexpr size_t MAX_WORD_BYTES = 256; // longer is cut
+    static constexpr size_t MAX_WORD_BYTES = 256; // longer is cut, at a character boundary
 
     uint32_t generation() override;
     uint32_t final_words() override;

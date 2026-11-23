@@ -1,2 +1,2 @@
-idf_component_register(SRCS "src/mic_samples.cpp" "src/mic_level.cpp"
+idf_component_register(SRCS "src/mic_samples.cpp"
                        INCLUDE_DIRS "include")

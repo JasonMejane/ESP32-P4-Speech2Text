@@ -37,10 +37,12 @@ USB-C only. Without the Host the device ends in Error (red, blinking) once the M
 | Model read | `ASR model read from the microSD card`, about 6.5 s | |
 | Model ready | `ASR model ready`, then `Model loaded` under 10 s after boot | |
 | Microphone | `MS3625: BCLK G12, WS G10, SD G8, gain x4` | |
-| `l`, room silent | RMS under −60 dBFS, 0 clipped | |
-| `l`, speaking at 30 cm, normal voice | peak about −12 to −3 dBFS, 0 clipped | |
-| `l`, clap at 10 cm | clipped > 0 is fine; peak near 0 dBFS | |
+| `l`, room silent | RMS under −60 dBFS, no `clipping`, clipped count unchanged | |
+| `l`, speaking at 30 cm, normal voice | peak about −12 to −3 dBFS, no `clipping`, clipped count unchanged | |
+| `l`, clap at 10 cm | `clipping` and a growing count are fine; peak near 0 dBFS | |
 | No card (reboot without it) | `ASR no microSD card`, `the Model failed: Error until reboot`; red blinking | |
 | Card without the file | `the microSD card has no file of 26651392 bytes`; Error | |
 
-Tune the gain: `MIC_GAIN` in `firmware/components/microphone/include/mic_samples.hpp` (1–256, ×4 = +12 dB), and its host test `the_gain_is_twelve_db`. Speech peaks near 0 dBFS or clipping while speaking: lower it. Peaks under −20 dBFS: raise it. A level stuck at −120 dBFS (no signal): check the wiring and L/R; also whether BCLK (1.024 MHz) is below the MS3625's minimum SCK (check the datasheet). If so, sample at 32 or 48 kHz and decimate to 16 kHz.
+`l` prints `mic: RMS … dBFS (last 50 ms), peak … dBFS (held 1 s)[, clipping], N samples clipped since boot`: `clipping` = a clip in the last 1 s; N counts since boot, so compare two reads. Before the mic runs (ASR not Idle/Listening/Finishing) it prints `mic: no level yet`.
+
+Tune the gain: `MIC_GAIN` in `firmware/components/microphone/include/mic_samples.hpp` only (1–256, ×4 = +12 dB); the host tests follow it. Speech peaks near 0 dBFS or clipping while speaking: lower it. Peaks under −20 dBFS: raise it. A level stuck at RMS −120 dBFS, peak −180 dBFS (no signal): check the wiring and L/R; also whether BCLK (1.024 MHz) is below the MS3625's minimum SCK (check the datasheet). If so, sample at 32 or 48 kHz and decimate to 16 kHz.

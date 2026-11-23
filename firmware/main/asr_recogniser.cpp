@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "asr_recogniser.hpp"
-#include <algorithm>
 #include <cstring>
 #include "asr_service.hpp"
 #include "transcript.hpp"
@@ -32,6 +31,19 @@ RecogniserStatus read_status()
     return status;
 }
 
+bool is_continuation_byte(char byte) { return (static_cast<uint8_t>(byte) & 0xc0) == 0x80; }
+
+// At most MAX_WORD_BYTES, without splitting a UTF-8 character
+size_t fit_word_length(const char *text, size_t length)
+{
+    if (length <= AsrTranscript::MAX_WORD_BYTES)
+        return length;
+    size_t cut = AsrTranscript::MAX_WORD_BYTES;
+    while (cut > 0 && is_continuation_byte(text[cut]))
+        cut--;
+    return cut;
+}
+
 } // namespace
 
 uint32_t AsrTranscript::generation() { return transcript::generation(); }
@@ -48,8 +60,9 @@ FinalWord AsrTranscript::word(uint32_t index)
 {
     transcript::lock();
     const transcript::Word &word = transcript::word(static_cast<int>(index));
-    const size_t length = std::min<size_t>(word.len, MAX_WORD_BYTES);
-    memcpy(text_, transcript::text(word), length);
+    const char *text = transcript::text(word);
+    const size_t length = fit_word_length(text, word.len);
+    memcpy(text_, text, length);
     const FinalWord copy{{text_, length}, word.space, word.cont};
     transcript::unlock();
     return copy;

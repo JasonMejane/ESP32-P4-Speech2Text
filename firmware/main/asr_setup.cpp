@@ -20,7 +20,7 @@ constexpr BusSetting BUS_SETTINGS[] = {{4, 20000}, {4, 10000}, {1, 20000}};
 constexpr int SETTING_COUNT = sizeof BUS_SETTINGS / sizeof BUS_SETTINGS[0];
 
 // SDMMC slot 1 through the GPIO matrix, powered by the board's 3.3 V (ADR 0003, handover)
-p4sdcard::Config card_config(const BusSetting &bus)
+p4sdcard::Config build_card_config(const BusSetting &bus)
 {
     p4sdcard::Config config;
     config.slot = 1;
@@ -39,11 +39,11 @@ p4sdcard::Config card_config(const BusSetting &bus)
     return config;
 }
 
-const p4sdcard::Config *card_configs()
+const p4sdcard::Config *build_card_configs()
 {
     static p4sdcard::Config configs[SETTING_COUNT];
     for (int index = 0; index < SETTING_COUNT; index++)
-        configs[index] = card_config(BUS_SETTINGS[index]);
+        configs[index] = build_card_config(BUS_SETTINGS[index]);
     return configs;
 }
 
@@ -61,7 +61,7 @@ void configure_asr()
     config.phrases_file = nullptr; // no phrase file read or written on the card: no phrase bias
     config.default_phrases = "";
     config.beam = 4;
-    config.sd = card_configs();
+    config.sd = build_card_configs();
     config.sd_n = SETTING_COUNT;
     config.microphone = &mic_driver;
     asr::configure(config);

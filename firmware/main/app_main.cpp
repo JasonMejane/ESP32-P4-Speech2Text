@@ -3,6 +3,8 @@
 // dictation task. Logs and the debug console on the board's own USB-C.
 #include "dictation_app.hpp"
 #include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+#include "esp_journal.hpp"
 #include "esp_log.h"
 #include "sdkconfig.h"
 #include "status_led.hpp"
@@ -17,11 +19,11 @@
 #include "transcript.hpp"
 #endif
 
-static const char *TAG = "app";
-
 namespace {
 
 #if CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER
+const char *TAG = "app";
+
 dictation::Recogniser &prepare_recogniser(TextSink &typer)
 {
     ESP_LOGI(TAG, "stand-in recogniser: no Model, no microphone");
@@ -46,6 +48,7 @@ void start_console()
 {
     usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&config));
+    usb_serial_jtag_vfs_use_driver(); // printf through the driver too, not straight to the FIFO
 }
 
 } // namespace
@@ -58,7 +61,8 @@ extern "C" void app_main(void)
         return;
     start_console();
     static keyboard::TextTyper typer(keyboard::cms_layout(), usb);
-    static DictationApp app(usb, led, typer, prepare_recogniser(typer));
+    static EspJournal journal;
+    static DictationApp app(usb, led, typer, prepare_recogniser(typer), journal);
     app.start_task();
     run_recogniser();
 }

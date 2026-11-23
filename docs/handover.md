@@ -22,6 +22,7 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 - Spike A passed; Spike B conditional pass (SD 20 MHz); golden clips 8/8, 938 ms mean / 971 ms max per 1280 ms chunk.
 - Step 1 (USB HID keyboard, keyboard-cable power) passed on the board.
 - Steps 2–4: written and host-tested, **never compiled** for the target.
+- `DictationApp`'s dispatch moved to `dictation::DictationController` (host-tested, 25 cases); log lines unchanged, now through `dictation::Journal`.
 
 ## User decisions
 
@@ -30,6 +31,7 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 - An empty Press types no Trailing Space.
 - Host lost **or a typing failure** during a Press → abort + Error, back to Ready once the Host is there and the recogniser idle.
 - The LED is tested with the USB-A cable only (5VIN power, no console).
+- One-line enum dispatch switches (-Wswitch) are exempt from the complexity limit: `name_state`, `DictationController::handle_event`, `DictationController::run_action`.
 
 ## Commands
 
@@ -47,8 +49,8 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
 ## Key files
 
 - `docs/spec-v0.md` (spec), `docs/adr/0001–0003`, `GLOSSARY.md`, `docs/checklists/step-{1..4}-*.md`.
-- `firmware/main`: `app_main.cpp` (wiring), `dictation_app.cpp` (main loop; console `l` mic level, `f` fake Model failure), `asr_recogniser.cpp` (fork glue), `asr_setup.cpp` (SD + mic config), `i2s_microphone.cpp`, `usb_keyboard.cpp` (esp_tinyusb 3.0.1), `Kconfig.projbuild` (stand-in or Model).
-- `firmware/components`: `keyboard` (CMS layout, UTF-8, `TextTyper`, needs `CONFIG_FREERTOS_HZ=1000`), `dictation` (`StateMachine`, `Button`, LED pattern, `WordFeed`, `RecogniserWatch`, `StandInRecogniser`), `microphone` (`mic_samples`, `mic_level`).
+- `firmware/main`: `app_main.cpp` (wiring), `dictation_app.cpp` (main loop's ESP glue: task, GPIO, console `l` mic level, `f` fake Model failure, LED), `esp_journal.cpp` (`Journal` to ESP_LOG), `asr_recogniser.cpp` (fork glue), `asr_setup.cpp` (SD + mic config), `i2s_microphone.cpp`, `usb_keyboard.cpp` (esp_tinyusb 3.0.1), `Kconfig.projbuild` (stand-in or Model).
+- `firmware/components`: `keyboard` (CMS layout, UTF-8, `TextTyper`, needs `CONFIG_FREERTOS_HZ=1000`), `dictation` (`DictationController`: one loop pass, host-tested; `StateMachine`, `Button`, LED pattern, `WordFeed`, `RecogniserWatch`, `StandInRecogniser`), `microphone` (`mic_samples`).
 - `tests/host`: Unity suites + a libxkbcommon oracle.
 
 ## Next steps
@@ -67,13 +69,8 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
    - Chunk real-time factor never measured with core 0 loaded: the main task's half of `pq_par_run` shares core 0 with audio, TinyUSB and the dictation loop. Measure once.
    - MS3625 minimum SCK vs our 1.024 MHz BCLK (`i2s_microphone.cpp`); if too low, 32/48 kHz + decimate.
    - The dictation loop blocks while typing a burst of words (`WordFeed::type_words_from`); optional per-poll word cap.
-   - `WordFeed` ignores the transcript's dropped words (safe under the 120 s cap); `AsrTranscript::MAX_WORD_BYTES` 256 can split a UTF-8 character (`asr_recogniser.cpp`).
-   - `microphone::LevelMeter` duplicates `asr::level()` / `stats().clipped`: propose removing it (needs user approval).
-   - `DictationApp` untested (`handle_event`, `run_action`) and borderline SRP.
-   - Cyclomatic complexity ≥ 4: `state_name`, `DictationApp::handle_event`, `DictationApp::run_action` (enum switches).
-   - Noun function names: `state_name`, `now_ms` (`dictation_app.cpp`), `std_config` (`i2s_microphone.cpp`), `card_config`, `card_configs` (`asr_setup.cpp`).
+   - `WordFeed` ignores the transcript's dropped words (safe under the 120 s cap).
    - The stand-in build still links the ASR components; `StandInRecogniser` ignores a typing failure of `press N`.
-   - Test `the_gain_is_twelve_db` (`tests/host/test_mic_samples.cpp`) pins a tunable constant.
    - WS2812 logic-level margin (DIN 3.3 V vs 0.7 × 4.72 V): see the step 2 checklist.
    - Re-measure 5VIN while recognising: must stay ≥ 3.7 V.
    - Never plug both cables.

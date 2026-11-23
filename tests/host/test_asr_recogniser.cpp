@@ -18,6 +18,7 @@ struct FakeAsr {
     std::string waiting_reason;
     uint32_t streams_done = 0;
     int starts = 0, stops = 0;
+    std::string last_word; // made final as the stream's end is read
 };
 
 struct FakeTranscript {
@@ -85,7 +86,14 @@ void load()
 namespace asr {
 State state() { return fake_asr.state; }
 const char *waiting_reason() { return fake_asr.waiting_reason.c_str(); }
-uint32_t streams_done() { return fake_asr.streams_done; }
+// Makes last_word final as the real service does at a stream's end: words typed on the pending finish path
+uint32_t streams_done()
+{
+    if (!fake_asr.last_word.empty())
+        fake_transcript.say(fake_asr.last_word.c_str());
+    fake_asr.last_word.clear();
+    return fake_asr.streams_done;
+}
 void request_start() { fake_asr.starts++; }
 void request_stop() { fake_asr.stops++; }
 } // namespace asr
@@ -320,6 +328,19 @@ static void a_typing_failure_on_the_last_words_comes_before_the_finish()
     TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(310 + RecogniserWatch::FINISHING_TIMEOUT_MS));
 }
 
+static void a_typing_failure_on_a_word_final_at_the_end_comes_before_the_finish()
+{
+    load();
+    recogniser->start(100);
+    take_start();
+    recogniser->stop(200);
+    sink.failing = true;
+    end_stream();
+    fake_asr.last_word = "last";
+    TEST_ASSERT_EQUAL(RecogniserEvent::TypingFailed, recogniser->poll(300));
+    TEST_ASSERT_EQUAL(RecogniserEvent::PressFinished, recogniser->poll(310));
+}
+
 static void a_long_word_is_cut_not_overrun()
 {
     load();
@@ -329,6 +350,47 @@ static void a_long_word_is_cut_not_overrun()
     fake_transcript.say(long_word.c_str());
     recogniser->poll(200);
     TEST_ASSERT_EQUAL(AsrTranscript::MAX_WORD_BYTES, sink.typed.size());
+}
+
+static void a_long_word_is_cut_before_a_split_character()
+{
+    load();
+    recogniser->start(100);
+    take_start();
+    const std::string head(AsrTranscript::MAX_WORD_BYTES - 1, 'a');
+    fake_transcript.say((head + "\xc3\xa9").c_str()); // é straddles the limit
+    recogniser->poll(200);
+    TEST_ASSERT_EQUAL_STRING(head.c_str(), sink.typed.c_str());
+}
+
+static std::string type_one_word(const std::string &text)
+{
+    load();
+    recogniser->start(100);
+    take_start();
+    fake_transcript.say(text.c_str(), false);
+    recogniser->poll(200);
+    return sink.typed;
+}
+
+static void a_word_of_the_limit_is_not_cut()
+{
+    const std::string word(AsrTranscript::MAX_WORD_BYTES, 'a');
+    TEST_ASSERT_EQUAL_STRING(word.c_str(), type_one_word(word).c_str());
+}
+
+static void a_long_word_is_cut_before_a_split_four_byte_character()
+{
+    const std::string head(AsrTranscript::MAX_WORD_BYTES - 2, 'a');
+    const std::string typed = type_one_word(head + "\xf0\x9f\x98\x80"); // the emoji straddles the limit
+    TEST_ASSERT_EQUAL_STRING(head.c_str(), typed.c_str());
+}
+
+// No character start to cut at: the word is dropped
+static void a_long_word_of_continuation_bytes_only_is_empty()
+{
+    const std::string word(AsrTranscript::MAX_WORD_BYTES + 10, '\x80');
+    TEST_ASSERT_EQUAL_STRING("", type_one_word(word).c_str());
 }
 
 int main()
@@ -353,6 +415,11 @@ int main()
     RUN_TEST(a_typing_failure_on_the_first_word_is_reported);
     RUN_TEST(a_typing_failure_mid_press_types_nothing_more);
     RUN_TEST(a_typing_failure_on_the_last_words_comes_before_the_finish);
+    RUN_TEST(a_typing_failure_on_a_word_final_at_the_end_comes_before_the_finish);
     RUN_TEST(a_long_word_is_cut_not_overrun);
+    RUN_TEST(a_long_word_is_cut_before_a_split_character);
+    RUN_TEST(a_word_of_the_limit_is_not_cut);
+    RUN_TEST(a_long_word_is_cut_before_a_split_four_byte_character);
+    RUN_TEST(a_long_word_of_continuation_bytes_only_is_empty);
     return UNITY_END();
 }

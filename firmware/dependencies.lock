@@ -33,6 +33,6 @@ direct_dependencies:
 - espressif/esp_tinyusb
 - espressif/led_strip
 - idf
-manifest_hash: 0d0f9fa5d1d00a46e68a2793926206748a3adea84b96d7851503f2fd8c8a4ba6
+manifest_hash: 07992487098f632a6ef04aaa5320433b5c368814f565d55a291e153e913d38b4
 target: esp32p4
 version: 3.0.0
