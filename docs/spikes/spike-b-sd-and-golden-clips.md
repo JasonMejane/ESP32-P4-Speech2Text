@@ -68,7 +68,7 @@ That leaves G2–G8, G10, G12–G16 and G39 for the mic (I2S), button and LED la
 
 Format it FAT32. Get the Model either way:
 - Run upstream's `models/download.py --card <mount point>` (read the script first).
-- Or download `kroko-en-q24-v1.bin` from the Hugging Face repo at revision `d97c28a8`, then check it: `sha256sum kroko-en-q24-v1.bin` must print the SHA-256 above.
+- Or run `scripts/fetch-model.sh`: downloads `kroko-en-q24-v1.bin` at revision `d97c28a8` into `models/` (gitignored) and checks the SHA-256 above.
 
 Copy the file to the card's top folder.
 

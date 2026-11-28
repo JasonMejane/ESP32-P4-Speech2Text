@@ -106,7 +106,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 ## 7. Licensing
 
 - Our code: **Apache-2.0**, the same as esp32-pie-asr.
-- Model weights: **CC-BY-SA 4.0**, from Kroko by Banafo. **Never redistributed.** Users download them from upstream (Hugging Face `BoumedineBillal/esp32-pie-asr-kroko-en`, revision `d97c28a8`). File `kroko-en-q24-v1.bin`, 26,651,392 bytes, CRC-32 `bd3ff13c`.
+- Model weights: **CC-BY-SA 4.0**, from Kroko by Banafo. **Never redistributed.** Users download them from upstream (Hugging Face `BoumedineBillal/esp32-pie-asr-kroko-en`, revision `d97c28a8`), e.g. with `scripts/fetch-model.sh`. File `kroko-en-q24-v1.bin`, 26,651,392 bytes, CRC-32 `bd3ff13c`, SHA-256 `52673e74be9b44948640c6652ce8fd5b2b1b1faa4a66f3f8e43105405a38ce9f`.
 
 ## 8. Plan
 

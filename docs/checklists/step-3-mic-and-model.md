@@ -17,7 +17,7 @@ Step 2's button and LED stay. Add:
 
 microSD breakout (ADR 0003, as Spike B): CLK G23, CMD G21, D0 G22, D1 G18, D2 G17, D3 G20, VCC 3.3V, GND. Its 47 kΩ pull-ups on CMD and D0–D3; 10 µF + 100 nF at the card.
 
-Card: FAT32, `kroko-en-q24-v1.bin` in its top folder (spec, section 7: 26,651,392 bytes, CRC-32 `bd3ff13c`).
+Card: FAT32, `kroko-en-q24-v1.bin` in its top folder (`scripts/fetch-model.sh`; spec, section 7: 26,651,392 bytes, CRC-32 `bd3ff13c`).
 
 **Never plug both cables.**
 
