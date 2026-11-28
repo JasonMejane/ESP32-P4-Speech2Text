@@ -15,14 +15,16 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 - Keyboard: USB-A cable to D+ **G27**, D− **G26**, GND; VBUS → 1N5817 → **5VIN** (4.72 V idle).
 - Board USB-C (USB-Serial-JTAG, `/dev/ttyACM0`): console and flashing.
 - Button **G0**, WS2812 DIN **G1** (VDD from 5VIN). MS3625 mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Free: G2–G7, G13–G16, G39.
-- **Never plug both cables** (5VIN vs USB-C VBUS untested).
+- **Never plug both cables** (5VIN not tied to USB-C VBUS: 1.42 V on USB-C alone; both plugged untested).
 
 ## Done
 
 - Spike A passed; Spike B conditional pass (SD 20 MHz); golden clips 8/8, 938 ms mean / 971 ms max per 1280 ms chunk.
 - Step 1 (USB HID keyboard, keyboard-cable power) passed on the board.
-- Steps 2–4: host-tested (13 suites pass with cmake/ctest) and compiled for the target on ESP-IDF v6.1, both builds (Model and stand-in); **not yet run on the board**.
+- Step 2 (stand-in, button, LED) passed on the board; 5VIN reads 1.42 V on USB-C alone.
+- Steps 3–4: host-tested (13 suites pass with cmake/ctest) and compiled for the target on ESP-IDF v6.1, both builds (Model and stand-in); **not yet run on the board**.
 - `DictationApp`'s dispatch moved to `dictation::DictationController` (host-tested, 25 cases); log lines unchanged, now through `dictation::Journal`.
+- WS2812 logic-level margin closed for this Host (5VIN 4.72 V): colours steady through the step 2 checks. LED brightness halved afterwards (FULL 48, DIM 6, FAINT 2, AMBER_GREEN 20 in `led_pattern.cpp`).
 
 ## User decisions
 
@@ -55,7 +57,7 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
 
 ## Next steps
 
-1. **Checklists with the user**, in order, each passing before the next: step 2 (stand-in, button, LED via USB-A) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
+1. **Checklists with the user**, in order, each passing before the next: ~~step 2~~ (passed) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
 2. **Open review items (not fixed):**
    - Compiled, never run: i2s_std mono 32-bit RX read as one 32-bit slot per frame (`i2s_microphone.cpp`); console input via `usb_serial_jtag_read_bytes` with `printf` routed through the same driver (`usb_serial_jtag_vfs_use_driver`, `app_main.cpp`); TinyUSB task on core 0 (`tinyusb_config_t.task.xCoreID`, `usb_keyboard.cpp`).
    - Chunk real-time factor never measured with core 0 loaded: the main task's half of `pq_par_run` shares core 0 with audio, TinyUSB and the dictation loop. Measure once.
@@ -63,6 +65,5 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
    - The dictation loop blocks while typing a burst of words (`WordFeed::type_words_from`); optional per-poll word cap.
    - `WordFeed` ignores the transcript's dropped words (safe under the 120 s cap).
    - The stand-in build still links the ASR components; `StandInRecogniser` ignores a typing failure of `press N`.
-   - WS2812 logic-level margin (DIN 3.3 V vs 0.7 × 4.72 V): see the step 2 checklist.
    - Re-measure 5VIN while recognising: must stay ≥ 3.7 V.
    - Never plug both cables.

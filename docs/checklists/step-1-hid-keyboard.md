@@ -39,7 +39,7 @@ Note: without VBUS the board cannot see the cable being pulled. Typing stops at 
 
 ## Then: powered by the keyboard cable
 
-Do this after the checks above. Unplug **both** cables, then wire VBUS → diode anode, cathode (the stripe) → Stamp **5V** pad. Keep the board's own USB-C **unplugged**: whether the 5V pad is isolated from that connector's VBUS has not been checked, so don't power both at once.
+Do this after the checks above. Unplug **both** cables, then wire VBUS → diode anode, cathode (the stripe) → Stamp **5V** pad. Keep the board's own USB-C **unplugged**: both supplies at once is untested ([step 2](step-2-button-led.md): 5VIN not tied to that VBUS), so don't power both at once.
 
 Before plugging in, with the multimeter: no short between 5V and GND, and the diode conducts only from VBUS to the 5V pad.
 
@@ -49,6 +49,6 @@ Before plugging in, with the multimeter: no short between 5V and GND, and the di
 | 3.3V pad, DC volts | about 3.3 V | Pass: 3.36 V |
 | Host sees the keyboard | `lsusb` shows `303a:4004` | Pass |
 
-On the M5Stamp P4 the pad is labelled **5VIN**. The 5V reading was taken with the firmware idle; the spec asks for ≥ 3.7 V while recognising speech, so measure again once the ASR runs. Still unchecked: whether 5VIN is tied to the board's USB-C VBUS (measure 5VIN with only the USB-C plugged in); until then, never plug both.
+On the M5Stamp P4 the pad is labelled **5VIN**. The 5V reading was taken with the firmware idle; the spec asks for ≥ 3.7 V while recognising speech, so measure again once the ASR runs. Step 2 checked it: 5VIN is not tied to the board's USB-C VBUS (1.42 V on USB-C alone; [step 2](step-2-button-led.md)). Still never plug both.
 
 There is no console in this setup, so `t` is not available: typing is checked above.

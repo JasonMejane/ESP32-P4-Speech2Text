@@ -3,7 +3,7 @@
 
 namespace dictation {
 
-constexpr uint8_t FULL = 96, DIM = 12, FAINT = 4, AMBER_GREEN = 40;
+constexpr uint8_t FULL = 48, DIM = 6, FAINT = 2, AMBER_GREEN = 20;
 
 Rgb led_colour(State state, uint32_t now_ms)
 {

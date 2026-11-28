@@ -1,6 +1,6 @@
 # Board checklist, step 2: the button, the LED and the state machine
 
-Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER`): no SD card, no microphone. The stand-in "loads" in 3 s; each Press types `press N` 2 s after release; a Press under 1 s types nothing. Status: **built (ESP-IDF v6.1), not yet run on the board.**
+Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER`): no SD card, no microphone. The stand-in "loads" in 3 s; each Press types `press N` 2 s after release; a Press under 1 s types nothing. Status: **passed on the board (2026-11-28) at the pre-halving LED brightness (96/12/4/40).**
 
 ## Wiring (both cables unplugged)
 
@@ -13,7 +13,7 @@ Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TE
 
 G0/G1 are the 32 kHz crystal pins; the firmware uses the internal RC clock (`CONFIG_RTC_CLK_SRC_INT_RC`). Check first, unplugged: no short between 5VIN, 3.3V and GND.
 
-**Never plug both cables.** Whether 5VIN is tied to the board's USB-C VBUS is still unchecked.
+**Never plug both cables.** 5VIN is not tied to USB-C VBUS (1.42 V on USB-C alone); both cables plugged at once is still untested.
 
 ## Run
 
@@ -29,16 +29,16 @@ idf.py -B build-stand-in -D SDKCONFIG=build-stand-in/sdkconfig \
 
 ## Check: USB-C only (console, no LED expectations)
 
-On USB-C power alone 5VIN may be unpowered, so the LED may stay dark: ignore it here.
+On USB-C power alone 5VIN reads ≈ 1.4 V, so the LED may stay dark: ignore it here.
 
 | Check | Pass | Result |
 |---|---|---|
-| 5VIN with only the USB-C plugged, DC volts | note the value: about 5 V means 5VIN is tied to USB-C VBUS | |
-| Boot | log `stand-in recogniser`, `button G0, LED G1. Console: 'l' mic level, 'f' fake a Model failure`, `state: Booting` | |
-| Stand-in loaded, no Host | after 3 s: `Model loaded`, `state: Error` | |
-| Button | `button down` / `button up` once per press, no bounce; no state change (Error) | |
-| `l` in the monitor | `mic: no level yet (the microphone runs only once the Model is loaded)` (expected here: no mic in this build; the bracket is the firmware's generic note) | |
-| `f` in the monitor | `Model failure (faked): Error until reboot` | |
+| 5VIN with only the USB-C plugged, DC volts | note the value: about 5 V means 5VIN is tied to USB-C VBUS | 1.42 V: not tied to VBUS (cause unknown); keep "never both cables" |
+| Boot | log `stand-in recogniser`, `button G0, LED G1. Console: 'l' mic level, 'f' fake a Model failure`, `state: Booting` | pass |
+| Stand-in loaded, no Host | after 3 s: `Model loaded`, `state: Error` | pass |
+| Button | `button down` / `button up` once per press, no bounce; no state change (Error) | pass |
+| `l` in the monitor | `mic: no level yet (the microphone runs only once the Model is loaded)` (expected here: no mic in this build; the bracket is the firmware's generic note) | pass |
+| `f` in the monitor | `Model failure (faked): Error until reboot` | pass |
 
 ## Check: keyboard cable only (USB-A, LED and editor)
 
@@ -46,16 +46,18 @@ No console: the LED colours are watched by eye, and each Press shows up as `pres
 
 | Check | Pass | Result |
 |---|---|---|
-| Boot | LED blue, breathing; then dim green after about 3 s | |
-| Press 2 s | solid red while held, amber for 2 s after release, then `press 1` and one space in the editor, dim green | |
-| Second Press 2 s | `press 2 ` follows: the numbers count Presses, one per press, no bounce | |
-| Press under 1 s | red, amber, nothing typed (no space), dim green | |
-| Press during amber | ignored: no extra `press N` | |
-| Press Cap | hold over 120 s: amber at 120 s while still held, then `press N` | |
-| Hold the button while plugging in | no Press until it is released and pressed again | |
-| Colours steady | no flicker, no wrong colour, no dark LED over a few minutes (see the margin below) | |
+| Boot | LED blue, breathing; then dim green after about 3 s | pass |
+| Press 2 s | solid red while held, amber for 2 s after release, then `press 1` and one space in the editor, dim green | pass |
+| Second Press 2 s | `press 2 ` follows: the numbers count Presses, one per press, no bounce | pass |
+| Press under 1 s | red, amber, nothing typed (no space), dim green | pass |
+| Press during amber | ignored: no extra `press N` | pass |
+| Press Cap | hold over 120 s: amber at 120 s while still held, then `press N` | pass |
+| Hold the button while plugging in | no Press until it is released and pressed again | pass |
+| Colours steady | no flicker, no wrong colour, no dark LED over a few minutes (see the margin below) | pass |
 
 ## WS2812 logic-level margin
+
+Closed 2026-11-28 for this Host (5VIN 4.72 V): colours steady through all checks above. Reopen if colours misbehave on another Host (5.0–5.25 V on 5VIN raises VIH to 3.5–3.7 V). The fixes below are kept for reference.
 
 The LED runs from 5VIN (≈ 4.72 V measured on the keyboard cable), so its DIN needs a high of at least 0.7 × VDD ≈ 3.3 V, and the GPIO gives exactly 3.3 V: no margin. If the colours are flaky (wrong colours, flicker, dark LED):
 
