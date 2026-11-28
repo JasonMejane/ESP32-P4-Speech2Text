@@ -29,7 +29,7 @@ p4sdcard::Config build_card_config(const BusSetting &bus)
     config.freq_khz = bus.freq_khz;
     config.clk_pin = 23;
     config.cmd_pin = 21;
-    config.d0_pin = 22;
+    config.d0_pin = 16; // GPIO22 is dead on this board
     config.d1_pin = 18;
     config.d2_pin = 17;
     config.d3_pin = 20;

@@ -11,10 +11,10 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 ## Hardware
 
 - M5Stamp P4, ESP32-P4 **v1.3**: `REV_LESS_V3`, 360 MHz CPU, PSRAM 200 MHz.
-- microSD on SDMMC slot 1 (GPIO matrix): CLK G23, CMD G21, D0 G22, D1 G18, D2 G17, D3 G20, DET G19. 4-bit 20 MHz, CLK drive 0, pull-ups, CMD12 unstick (ADR 0003).
+- microSD on SDMMC slot 1 (GPIO matrix): CLK G23, CMD G21, D0 G16, D1 G18, D2 G17, D3 G20, DET G19. 4-bit 20 MHz, CLK drive 0, pull-ups, CMD12 unstick (ADR 0003).
 - Keyboard: USB-A cable to D+ **G27**, D− **G26**, GND; VBUS → 1N5817 → **5VIN** (4.72 V idle).
 - Board USB-C (USB-Serial-JTAG, `/dev/ttyACM0`): console and flashing.
-- Button **G0**, WS2812 DIN **G1** (VDD from 5VIN). MS3625 mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Free: G2–G7, G13–G16, G39.
+- Button **G0**, WS2812 DIN **G1** (VDD from 5VIN). MS3625 mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Free: G2–G7, G13–G15, G39. G22 dead on this board, do not use.
 - **Never plug both cables** (5VIN not tied to USB-C VBUS: 1.42 V on USB-C alone; both plugged untested).
 
 ## Done

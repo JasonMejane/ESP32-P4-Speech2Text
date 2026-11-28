@@ -75,9 +75,9 @@ Keyboard USB (pins confirmed on the M5Stamp P4 schematic of 2026-03-16):
 
 Keep D+/D− short (under 10 cm) and twisted. No external pull-ups. Optional ESD protection: USBLC6-2SC6.
 
-SD (proposed): CLK G23, CMD G21, D0 G22, D1 G18, D2 G17, D3 G20, DET G19 (card detect, only logged). CLK drive strength 0 (Spike B). Pull-ups on CMD and D0–D3: the breakout's built-in 47 kΩ. 10 µF + 100 nF at the card.
+SD (proposed): CLK G23, CMD G21, D0 G16, D1 G18, D2 G17, D3 G20, DET G19 (card detect, only logged). CLK drive strength 0 (Spike B). Pull-ups on CMD and D0–D3: the breakout's built-in 47 kΩ. 10 µF + 100 nF at the card.
 
-I2S mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Button **G0**, LED data **G1** (the 32 kHz crystal pins: the RTC clock runs on the internal RC). Still free: G2–G7, G13–G16 and G39.
+I2S mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Button **G0**, LED data **G1** (the 32 kHz crystal pins: the RTC clock runs on the internal RC). Still free: G2–G7, G13–G15 and G39. G22 is dead on this board, do not use.
 Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G41/G52 (Ethernet, if used).
 
 ## 5. Software
