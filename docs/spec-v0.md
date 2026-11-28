@@ -1,6 +1,6 @@
 # Spec v0: ESP32-P4 Speech2Text
 
-Status: **firmware: [step 1](checklists/step-1-hid-keyboard.md) passed on the board; [step 2](checklists/step-2-button-led.md) passed on the board; [step 3](checklists/step-3-mic-and-model.md) passed on the board; [step 4](checklists/step-4-dictation.md) built, not yet run on the board. [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
+Status: **firmware: [step 1](checklists/step-1-hid-keyboard.md) passed on the board; [step 2](checklists/step-2-button-led.md) passed on the board; [step 3](checklists/step-3-mic-and-model.md) passed on the board; [step 4](checklists/step-4-dictation.md) passed on the board. [Spike A](spikes/spike-a-results.md) passed (2026-11-09). [Spike B](spikes/spike-b-results.md): conditional pass (2026-11-22, SD at 20 MHz). [ADR 0002](adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md) accepted.**
 Vocabulary: [GLOSSARY.md](../GLOSSARY.md). Decisions: [docs/adr/](adr/).
 
 ## 1. What it is
