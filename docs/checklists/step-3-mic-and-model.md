@@ -1,6 +1,6 @@
 # Board checklist, step 3: the microphone and the Model
 
-Firmware: `firmware/`, default build (the Model). The Model comes from the microSD card; the MS3625 feeds it through I2S. Status: **written, not built yet** (no toolchain on the dev PC).
+Firmware: `firmware/`, default build (the Model). The Model comes from the microSD card; the MS3625 feeds it through I2S. Status: **built (ESP-IDF v6.1), not yet run on the board.**
 
 ## Wiring (both cables unplugged)
 
@@ -43,6 +43,6 @@ USB-C only. Without the Host the device ends in Error (red, blinking) once the M
 | No card (reboot without it) | `ASR no microSD card`, `the Model failed: Error until reboot`; red blinking | |
 | Card without the file | `the microSD card has no file of 26651392 bytes`; Error | |
 
-`l` prints `mic: RMS … dBFS (last 50 ms), peak … dBFS (held 1 s)[, clipping], N samples clipped since boot`: `clipping` = a clip in the last 1 s; N counts since boot, so compare two reads. Before the mic runs (ASR not Idle/Listening/Finishing) it prints `mic: no level yet`.
+`l` prints `mic: RMS … dBFS (last 50 ms), peak … dBFS (held 1 s)[, clipping], N samples clipped since boot`: `clipping` = a clip in the last 1 s; N counts since boot, so compare two reads. Before the mic runs (ASR not Idle/Listening/Finishing) it prints `mic: no level yet (the microphone runs only once the Model is loaded)`.
 
 Tune the gain: `MIC_GAIN` in `firmware/components/microphone/include/mic_samples.hpp` only (1–256, ×4 = +12 dB); the host tests follow it. Speech peaks near 0 dBFS or clipping while speaking: lower it. Peaks under −20 dBFS: raise it. A level stuck at RMS −120 dBFS, peak −180 dBFS (no signal): check the wiring and L/R; also whether BCLK (1.024 MHz) is below the MS3625's minimum SCK (check the datasheet). If so, sample at 32 or 48 kHz and decimate to 16 kHz.

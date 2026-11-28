@@ -1,6 +1,6 @@
 # Board checklist, step 2: the button, the LED and the state machine
 
-Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER`): no SD card, no microphone. The stand-in "loads" in 3 s; each Press types `press N` 2 s after release; a Press under 1 s types nothing. Status: **written, not built yet** (no toolchain on the dev PC).
+Firmware: `firmware/`, built with the **stand-in recogniser** (`CONFIG_SPEECH2TEXT_STAND_IN_RECOGNISER`): no SD card, no microphone. The stand-in "loads" in 3 s; each Press types `press N` 2 s after release; a Press under 1 s types nothing. Status: **built (ESP-IDF v6.1), not yet run on the board.**
 
 ## Wiring (both cables unplugged)
 
@@ -34,10 +34,10 @@ On USB-C power alone 5VIN may be unpowered, so the LED may stay dark: ignore it 
 | Check | Pass | Result |
 |---|---|---|
 | 5VIN with only the USB-C plugged, DC volts | note the value: about 5 V means 5VIN is tied to USB-C VBUS | |
-| Boot | log `stand-in recogniser`, `state: Booting` | |
+| Boot | log `stand-in recogniser`, `button G0, LED G1. Console: 'l' mic level, 'f' fake a Model failure`, `state: Booting` | |
 | Stand-in loaded, no Host | after 3 s: `Model loaded`, `state: Error` | |
 | Button | `button down` / `button up` once per press, no bounce; no state change (Error) | |
-| `l` in the monitor | `mic: no level yet` | |
+| `l` in the monitor | `mic: no level yet (the microphone runs only once the Model is loaded)` (expected here: no mic in this build; the bracket is the firmware's generic note) | |
 | `f` in the monitor | `Model failure (faked): Error until reboot` | |
 
 ## Check: keyboard cable only (USB-A, LED and editor)

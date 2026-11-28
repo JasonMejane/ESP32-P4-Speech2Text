@@ -1,6 +1,6 @@
 # Board checklist, step 4: the full Press → Transcript flow
 
-Firmware: as step 3 (default build). Wiring: steps 2 and 3. Powered by the keyboard cable only, as the product. Status: **written, not built yet** (no toolchain on the dev PC).
+Firmware: as step 3 (default build). Wiring: steps 2 and 3. Powered by the keyboard cable only, as the product. Status: **built (ESP-IDF v6.1), not yet run on the board.**
 
 **Never plug both cables.** There is no console here: the LED tells the state, the editor shows the text.
 

@@ -1,4 +1,4 @@
-# Handover (2026-11-23)
+# Handover (2026-11-28)
 
 For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 
@@ -21,7 +21,7 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 
 - Spike A passed; Spike B conditional pass (SD 20 MHz); golden clips 8/8, 938 ms mean / 971 ms max per 1280 ms chunk.
 - Step 1 (USB HID keyboard, keyboard-cable power) passed on the board.
-- Steps 2–4: written and host-tested, **never compiled** for the target.
+- Steps 2–4: host-tested (13 suites pass with cmake/ctest) and compiled for the target on ESP-IDF v6.1, both builds (Model and stand-in); **not yet run on the board**.
 - `DictationApp`'s dispatch moved to `dictation::DictationController` (host-tested, 25 cases); log lines unchanged, now through `dictation::Journal`.
 
 ## User decisions
@@ -55,17 +55,9 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
 
 ## Next steps
 
-1. **Toolchain and first build.**
-   - Check ESP-IDF v6.1 and cmake are installed (`idf.py --version`).
-   - Delete `firmware/sdkconfig` if present (defaults changed).
-   - Run the host tests with cmake (the `tests/host/CMakeLists.txt` has never been run with cmake; so far a g++ script was used). All suites must pass.
-   - `idf.py build` for the real build and for the stand-in build (`sdkconfig.stand_in`). Expect `firmware/dependencies.lock` to change.
-2. **Fix first-build issues.** APIs written from memory, unverified against v6.1 / esp_tinyusb 3.0.1:
-   - `usb_keyboard.cpp`: `tinyusb_config_t.task.xCoreID` (TinyUSB task to core 0).
-   - `i2s_microphone.cpp`: i2s_std mono 32-bit RX frame layout (one slot per frame?), `on_recv_q_ovf` callback signature.
-   - `dictation_app.cpp`: `usb_serial_jtag_read_bytes` alongside the fork's `printf` on the same port (driver install).
-3. **Checklists with the user**, in order, each passing before the next: step 2 (stand-in, button, LED via USB-A) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
-4. **Open review items (not fixed):**
+1. **Checklists with the user**, in order, each passing before the next: step 2 (stand-in, button, LED via USB-A) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
+2. **Open review items (not fixed):**
+   - Compiled, never run: i2s_std mono 32-bit RX read as one 32-bit slot per frame (`i2s_microphone.cpp`); console input via `usb_serial_jtag_read_bytes` with `printf` routed through the same driver (`usb_serial_jtag_vfs_use_driver`, `app_main.cpp`); TinyUSB task on core 0 (`tinyusb_config_t.task.xCoreID`, `usb_keyboard.cpp`).
    - Chunk real-time factor never measured with core 0 loaded: the main task's half of `pq_par_run` shares core 0 with audio, TinyUSB and the dictation loop. Measure once.
    - MS3625 minimum SCK vs our 1.024 MHz BCLK (`i2s_microphone.cpp`); if too low, 32/48 kHz + decimate.
    - The dictation loop blocks while typing a burst of words (`WordFeed::type_words_from`); optional per-poll word cap.
