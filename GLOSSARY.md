@@ -25,11 +25,11 @@ _Avoid_: result, output, sentence
 ### Device states
 
 **Booting**:
-Device powered, Model not yet ready in memory.
+Device powered, Model not yet in memory, or the microphone in its 1 s start-up discard.
 _Avoid_: loading, init
 
 **Ready**:
-Model loaded, waiting for a Press.
+Model loaded, microphone ready, Host keyboard set up, waiting for a Press.
 _Avoid_: idle, standby
 
 **Listening**:

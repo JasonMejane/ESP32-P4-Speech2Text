@@ -26,6 +26,7 @@ std::optional<StandInRecogniser> recogniser;
 void load()
 {
     TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(LOADED_MS));
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReady, recogniser->poll(LOADED_MS));
 }
 
 // a Press from start_ms, held_ms long; then the poll when it should be finished
@@ -53,6 +54,21 @@ static void loads_after_three_seconds()
     TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(LOADED_MS - 1));
     load();
     TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(LOADED_MS + 1));
+}
+
+static void no_mic_to_wait_for()
+{
+    TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(LOADED_MS));
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReady, recogniser->poll(LOADED_MS + 1));
+    TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(LOADED_MS + 2));
+}
+
+static void its_mic_never_times_out()
+{
+    TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(LOADED_MS));
+    const uint32_t late = LOADED_MS + 2 * RecogniserWatch::MIC_READY_TIMEOUT_MS;
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReady, recogniser->poll(late));
+    TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(late + 1));
 }
 
 static void idle_until_a_press() { load(); TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(LOADED_MS + 50000)); }
@@ -122,6 +138,8 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(loads_after_three_seconds);
+    RUN_TEST(no_mic_to_wait_for);
+    RUN_TEST(its_mic_never_times_out);
     RUN_TEST(idle_until_a_press);
     RUN_TEST(a_press_types_its_number);
     RUN_TEST(presses_are_counted);

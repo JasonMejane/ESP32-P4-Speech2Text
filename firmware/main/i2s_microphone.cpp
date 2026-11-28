@@ -8,6 +8,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "mic_pipeline.hpp"
 #include "mic_samples.hpp"
 #include "pins.hpp"
 
@@ -27,6 +28,8 @@ i2s_chan_handle_t s_channel = nullptr;
 std::atomic<uint32_t> s_overflows{0};
 uint32_t s_overflows_seen = 0;
 bool s_read_error_logged = false;
+microphone::MicPipeline s_pipeline{SAMPLE_RATE};
+std::atomic<bool> s_ready{false}; // s_pipeline is the audio task's only
 
 // The driver drops its oldest buffer when the reader is late
 bool IRAM_ATTR count_overflow(i2s_chan_handle_t, i2s_event_data_t *, void *)
@@ -87,6 +90,14 @@ int fail_read(esp_err_t error)
     return 0;
 }
 
+void watch_ready()
+{
+    if (s_ready.load() || !s_pipeline.is_ready())
+        return;
+    s_ready = true;
+    ESP_LOGI(TAG, "mic ready (start-up discard done)");
+}
+
 bool fail_open(esp_err_t error)
 {
     ESP_LOGE(TAG, "I2S: %s", esp_err_to_name(error));
@@ -116,8 +127,11 @@ int read(int16_t *pcm, int count, uint32_t *lost, uint32_t timeout_ms)
     if (error != ESP_OK && error != ESP_ERR_TIMEOUT)
         return fail_read(error);
     const int samples = static_cast<int>(bytes / sizeof slots[0]);
-    microphone::convert_samples(slots, pcm, samples);
-    return samples;
+    const auto written = static_cast<int>(s_pipeline.convert(slots, pcm, samples));
+    watch_ready();
+    return written;
 }
+
+bool is_ready() { return s_ready.load(); }
 
 } // namespace i2s_microphone

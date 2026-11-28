@@ -14,7 +14,7 @@ Action StateMachine::settle()
     }
     if (failed_)
         state_ = State::Error;
-    else if (!model_)
+    else if (!is_booted())
         state_ = State::Booting;
     else
         state_ = host_ && !aborting_ ? State::Ready : State::Error;
@@ -24,6 +24,12 @@ Action StateMachine::settle()
 Action StateMachine::model_loaded()
 {
     model_ = true;
+    return settle();
+}
+
+Action StateMachine::mic_ready()
+{
+    mic_ = true;
     return settle();
 }
 

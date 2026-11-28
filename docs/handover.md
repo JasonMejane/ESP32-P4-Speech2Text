@@ -22,13 +22,17 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 - Spike A passed; Spike B conditional pass (SD 20 MHz); golden clips 8/8, 938 ms mean / 971 ms max per 1280 ms chunk.
 - Step 1 (USB HID keyboard, keyboard-cable power) passed on the board.
 - Step 2 (stand-in, button, LED) passed on the board; 5VIN reads 1.42 V on USB-C alone.
-- Steps 3–4: host-tested (13 suites pass with cmake/ctest) and compiled for the target on ESP-IDF v6.1, both builds (Model and stand-in); **not yet run on the board**.
+- Step 3: SD and Model checks passed on the board; microSD D0 moved to G16 (G22 dead).
+- Mic diagnosed on the board (`debug/mic-diagnostics`): sub-Hz drift + start-up burst, fixed by a 60 Hz DC blocker + 1 s start-up discard (`MicPipeline`). Levels at ×4: silence ≈ −50 dBFS (3D printer nearby), speech peaks ≈ −13 dBFS. i2s mono 32-bit read verified; 32 kHz I2S tried, noisier: stays 16 kHz.
+- Booting held until the Model is loaded **and** the mic ready; mic-ready timeout (host-tested).
+- Steps 3–4: host-tested (15 suites pass with cmake/ctest), both target builds compile; step 3 mic level rows and step 4 not yet run on the board.
 - `DictationApp`'s dispatch moved to `dictation::DictationController` (host-tested, 25 cases); log lines unchanged, now through `dictation::Journal`.
 - WS2812 logic-level margin closed for this Host (5VIN 4.72 V): colours steady through the step 2 checks. LED brightness halved afterwards (FULL 48, DIM 6, FAINT 2, AMBER_GREEN 20 in `led_pattern.cpp`).
 
 ## User decisions
 
 - Finishing stuck 10 s (`RecogniserWatch::FINISHING_TIMEOUT_MS`) → Error until reboot.
+- Mic not ready 5 s after Model loaded (`RecogniserWatch::MIC_READY_TIMEOUT_MS`) → Error until reboot; Booting held until the mic is ready; 1 s start-up discard + 60 Hz DC blocker.
 - Mic gain ×4 (≈ +12 dB) at compile time in our driver (`MIC_GAIN`, `mic_samples.hpp`); the fork's gain stays unity.
 - An empty Press types no Trailing Space.
 - Host lost **or a typing failure** during a Press → abort + Error, back to Ready once the Host is there and the recogniser idle.
@@ -52,16 +56,16 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
 
 - `docs/spec-v0.md` (spec), `docs/adr/0001–0003`, `GLOSSARY.md`, `docs/checklists/step-{1..4}-*.md`.
 - `firmware/main`: `app_main.cpp` (wiring), `dictation_app.cpp` (main loop's ESP glue: task, GPIO, console `l` mic level, `f` fake Model failure, LED), `esp_journal.cpp` (`Journal` to ESP_LOG), `asr_recogniser.cpp` (fork glue), `asr_setup.cpp` (SD + mic config), `i2s_microphone.cpp`, `usb_keyboard.cpp` (esp_tinyusb 3.0.1), `Kconfig.projbuild` (stand-in or Model).
-- `firmware/components`: `keyboard` (CMS layout, UTF-8, `TextTyper`, needs `CONFIG_FREERTOS_HZ=1000`), `dictation` (`DictationController`: one loop pass, host-tested; `StateMachine`, `Button`, LED pattern, `WordFeed`, `RecogniserWatch`, `StandInRecogniser`), `microphone` (`mic_samples`).
+- `firmware/components`: `keyboard` (CMS layout, UTF-8, `TextTyper`, needs `CONFIG_FREERTOS_HZ=1000`), `dictation` (`DictationController`: one loop pass, host-tested; `StateMachine`, `Button`, LED pattern, `WordFeed`, `RecogniserWatch`, `StandInRecogniser`), `microphone` (`mic_samples`, `DcBlocker`, `MicPipeline`).
 - `tests/host`: Unity suites + a libxkbcommon oracle.
+- `debug/`: kept-out diagnostics, each with a README: `mic-diagnostics` (`diag.patch` firmware instrumentation + PC scripts), `convert-samples` (removed code, as patches).
 
 ## Next steps
 
 1. **Checklists with the user**, in order, each passing before the next: ~~step 2~~ (passed) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
 2. **Open review items (not fixed):**
-   - Compiled, never run: i2s_std mono 32-bit RX read as one 32-bit slot per frame (`i2s_microphone.cpp`); console input via `usb_serial_jtag_read_bytes` with `printf` routed through the same driver (`usb_serial_jtag_vfs_use_driver`, `app_main.cpp`); TinyUSB task on core 0 (`tinyusb_config_t.task.xCoreID`, `usb_keyboard.cpp`).
+   - Compiled, never run: console input via `usb_serial_jtag_read_bytes` with `printf` routed through the same driver (`usb_serial_jtag_vfs_use_driver`, `app_main.cpp`); TinyUSB task on core 0 (`tinyusb_config_t.task.xCoreID`, `usb_keyboard.cpp`).
    - Chunk real-time factor never measured with core 0 loaded: the main task's half of `pq_par_run` shares core 0 with audio, TinyUSB and the dictation loop. Measure once.
-   - MS3625 minimum SCK vs our 1.024 MHz BCLK (`i2s_microphone.cpp`); if too low, 32/48 kHz + decimate.
    - The dictation loop blocks while typing a burst of words (`WordFeed::type_words_from`); optional per-poll word cap.
    - `WordFeed` ignores the transcript's dropped words (safe under the 120 s cap).
    - The stand-in build still links the ASR components; `StandInRecogniser` ignores a typing failure of `press N`.

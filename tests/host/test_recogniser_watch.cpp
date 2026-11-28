@@ -7,6 +7,7 @@ using namespace dictation;
 static RecogniserWatch watch;
 static RecogniserStatus status;
 constexpr uint32_t TIMEOUT = RecogniserWatch::FINISHING_TIMEOUT_MS;
+constexpr uint32_t MIC_TIMEOUT = RecogniserWatch::MIC_READY_TIMEOUT_MS;
 
 void setUp()
 {
@@ -25,6 +26,8 @@ static void load()
 {
     status.loaded = true;
     expect(RecogniserEvent::ModelLoaded, poll());
+    status.mic_ready = true;
+    expect(RecogniserEvent::MicReady, poll());
 }
 static void stop_press_at(uint32_t now_ms)
 {
@@ -42,6 +45,65 @@ static void a_failure_hides_the_load()
     status.loaded = status.failed = true;
     expect(RecogniserEvent::ModelFailed, poll());
     quiet();
+}
+
+// ---- the microphone: its start-up discard
+static void load_at(uint32_t now_ms)
+{
+    status.loaded = true;
+    expect(RecogniserEvent::ModelLoaded, poll(now_ms));
+}
+static void the_mic_after_the_model()
+{
+    status.loaded = true;
+    expect(RecogniserEvent::ModelLoaded, poll());
+    quiet();
+    status.mic_ready = true;
+    expect(RecogniserEvent::MicReady, poll());
+    quiet();
+}
+static void a_ready_mic_waits_for_the_model()
+{
+    status.mic_ready = true;
+    quiet();
+    status.loaded = true;
+    expect(RecogniserEvent::ModelLoaded, poll());
+    expect(RecogniserEvent::MicReady, poll());
+}
+static void a_failure_while_the_mic_warms_up()
+{
+    status.loaded = true;
+    poll();
+    status.failed = true;
+    expect(RecogniserEvent::ModelFailed, poll());
+    status.mic_ready = true;
+    quiet();
+}
+
+// ---- the microphone never ready
+static void the_mic_timeout_is_five_seconds() { TEST_ASSERT_EQUAL(5000, MIC_TIMEOUT); }
+static void a_mic_never_ready_times_out_once()
+{
+    load_at(1000);
+    quiet(1000 + MIC_TIMEOUT - 1);
+    expect(RecogniserEvent::MicReadyTimedOut, poll(1000 + MIC_TIMEOUT));
+    quiet(1000 + 2 * MIC_TIMEOUT);
+    status.mic_ready = true;
+    quiet(1000 + 2 * MIC_TIMEOUT + 1);
+}
+static void a_mic_ready_in_time_does_not_time_out()
+{
+    load_at(1000);
+    quiet(1000 + 4900);
+    status.mic_ready = true;
+    expect(RecogniserEvent::MicReady, poll(1000 + 4900));
+    quiet(1000 + 10 * MIC_TIMEOUT);
+}
+static void the_mic_timeout_holds_when_the_clock_wraps()
+{
+    load_at(0xffffff00u);
+    quiet(0xffffff00u + MIC_TIMEOUT - 1);
+    expect(RecogniserEvent::MicReadyTimedOut, poll(0xffffff00u + MIC_TIMEOUT));
 }
 
 // ---- a Press finishing
@@ -126,6 +188,13 @@ int main()
     RUN_TEST(failed_once);
     RUN_TEST(a_failure_after_loading);
     RUN_TEST(a_failure_hides_the_load);
+    RUN_TEST(the_mic_after_the_model);
+    RUN_TEST(a_ready_mic_waits_for_the_model);
+    RUN_TEST(a_failure_while_the_mic_warms_up);
+    RUN_TEST(the_mic_timeout_is_five_seconds);
+    RUN_TEST(a_mic_never_ready_times_out_once);
+    RUN_TEST(a_mic_ready_in_time_does_not_time_out);
+    RUN_TEST(the_mic_timeout_holds_when_the_clock_wraps);
     RUN_TEST(a_press_finishes_when_its_stream_ends);
     RUN_TEST(a_stream_end_before_the_stop_is_seen_at_the_stop);
     RUN_TEST(a_stream_end_outside_a_press_is_ignored);

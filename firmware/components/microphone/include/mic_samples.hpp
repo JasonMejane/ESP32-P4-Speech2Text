@@ -2,7 +2,6 @@
 // The I2S microphone's samples into the recogniser's 16-bit PCM. No ESP-IDF here: tested on the PC.
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 
 namespace microphone {
@@ -11,8 +10,7 @@ namespace microphone {
 constexpr int32_t MIC_GAIN = 4;
 static_assert(MIC_GAIN > 0 && MIC_GAIN <= 256, "a 24-bit sample times the gain must fit in 32 bits");
 
-// One 24-bit sample, MSB-aligned in its 32-bit I2S slot (the low byte unused), to 16 bits with MIC_GAIN, saturated
-int16_t convert_sample(int32_t slot);
-void convert_samples(const int32_t *slots, int16_t *pcm, size_t count);
+// One 24-bit sample to 16 bits with MIC_GAIN, saturated
+int16_t scale_sample24(int32_t sample24);
 
 } // namespace microphone

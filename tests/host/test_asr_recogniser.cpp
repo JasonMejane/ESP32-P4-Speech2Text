@@ -5,6 +5,7 @@
 #include <vector>
 #include "asr_recogniser.hpp"
 #include "asr_service.hpp"
+#include "i2s_microphone.hpp"
 #include "transcript.hpp"
 #include "unity.h"
 
@@ -19,6 +20,7 @@ struct FakeAsr {
     uint32_t streams_done = 0;
     int starts = 0, stops = 0;
     std::string last_word; // made final as the stream's end is read
+    bool mic_ready = false;
 };
 
 struct FakeTranscript {
@@ -79,6 +81,8 @@ void load()
 {
     fake_asr.state = asr::IDLE;
     TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(0));
+    fake_asr.mic_ready = true;
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReady, recogniser->poll(0));
 }
 
 } // namespace
@@ -97,6 +101,10 @@ uint32_t streams_done()
 void request_start() { fake_asr.starts++; }
 void request_stop() { fake_asr.stops++; }
 } // namespace asr
+
+namespace i2s_microphone {
+bool is_ready() { return fake_asr.mic_ready; }
+} // namespace i2s_microphone
 
 namespace transcript {
 void lock()
@@ -155,6 +163,25 @@ static void loaded_when_seen_finishing()
 {
     fake_asr.state = asr::FINISHING;
     TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(0));
+}
+
+static void the_mic_ready_once_its_discard_is_done()
+{
+    fake_asr.state = asr::IDLE;
+    TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(0));
+    TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(0));
+    fake_asr.mic_ready = true;
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReady, recogniser->poll(0));
+    TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(0));
+}
+
+static void the_mic_times_out_when_never_ready()
+{
+    fake_asr.state = asr::IDLE;
+    TEST_ASSERT_EQUAL(RecogniserEvent::ModelLoaded, recogniser->poll(100));
+    TEST_ASSERT_EQUAL(RecogniserEvent::None, recogniser->poll(100 + RecogniserWatch::MIC_READY_TIMEOUT_MS - 1));
+    TEST_ASSERT_EQUAL(RecogniserEvent::MicReadyTimedOut,
+                      recogniser->poll(100 + RecogniserWatch::MIC_READY_TIMEOUT_MS));
 }
 
 static void failed()
@@ -400,6 +427,8 @@ int main()
     RUN_TEST(loaded_once_idle);
     RUN_TEST(loaded_when_seen_listening);
     RUN_TEST(loaded_when_seen_finishing);
+    RUN_TEST(the_mic_ready_once_its_discard_is_done);
+    RUN_TEST(the_mic_times_out_when_never_ready);
     RUN_TEST(failed);
     RUN_TEST(no_model_on_the_card_is_a_failure);
     RUN_TEST(start_asks_the_service);

@@ -1,0 +1,356 @@
+diff --git a/firmware/main/CMakeLists.txt b/firmware/main/CMakeLists.txt
+index 0c580ce..64772d6 100644
+--- a/firmware/main/CMakeLists.txt
++++ b/firmware/main/CMakeLists.txt
+@@ -1,6 +1,11 @@
+ idf_component_register(SRCS "app_main.cpp" "dictation_app.cpp" "esp_journal.cpp" "usb_keyboard.cpp" "status_led.cpp"
+                             "i2s_microphone.cpp" "asr_setup.cpp" "asr_recogniser.cpp"
++                            "mic_dump.cpp" # DIAG
+                        PRIV_REQUIRES keyboard dictation microphone asr_service p4sdcard esp_driver_usb_serial_jtag
+                                      esp_driver_gpio esp_driver_i2s
+                        PRIV_INCLUDE_DIRS ".")
+ target_compile_options(${COMPONENT_LIB} PRIVATE -fno-exceptions -fno-rtti)
++# DIAG: temporary I2S rate A/B (idf.py -DMIC_DIAG_SAMPLE_RATE=32000)
++if(DEFINED MIC_DIAG_SAMPLE_RATE)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE MIC_DIAG_SAMPLE_RATE=${MIC_DIAG_SAMPLE_RATE})
++endif()
+diff --git a/firmware/main/dictation_app.cpp b/firmware/main/dictation_app.cpp
+index e2568dd..e8b4e5e 100644
+--- a/firmware/main/dictation_app.cpp
++++ b/firmware/main/dictation_app.cpp
+@@ -9,6 +9,9 @@
+ #include "freertos/task.h"
+ #include "i2s_microphone.hpp"
+ #include "led_pattern.hpp"
++#include "mic_dump.hpp" // DIAG
++#include <algorithm>
++#include <cmath>
+ #include "pins.hpp"
+ 
+ using dictation::State;
+@@ -51,7 +54,7 @@ void start_button()
+ void DictationApp::start_task()
+ {
+     start_button();
+-    ESP_LOGI(TAG, "button G%d, LED G%d. Console: 'l' mic level, 'f' fake a Model failure", pins::BUTTON, pins::LED);
++    ESP_LOGI(TAG, "button G%d, LED G%d. Console: 'l' mic level, 'f' fake a Model failure, DIAG 'r' raw dump", pins::BUTTON, pins::LED);
+     ESP_LOGI(TAG, "state: %s", name_state(shown_state_));
+     if (xTaskCreatePinnedToCore(run_task, "dictation", TASK_STACK, this, TASK_PRIORITY, nullptr, TASK_CORE) != pdPASS)
+         ESP_LOGE(TAG, "no memory for the dictation task");
+@@ -65,6 +68,7 @@ void DictationApp::run()
+         const uint32_t now = read_now_ms();
+         controller_.step(usb_.ready(), gpio_get_level(pins::BUTTON) == 0, now);
+         poll_console(now);
++        mic_dump::print_some(); // DIAG
+         show_state(read_now_ms());
+         vTaskDelay(pdMS_TO_TICKS(LOOP_MS));
+     }
+@@ -83,6 +87,26 @@ void DictationApp::run_command(char key, uint32_t now_ms)
+         return controller_.fake_model_failure(now_ms);
+     if (key == 'l')
+         print_mic_level();
++    if (key == 'r') // DIAG
++        i2s_microphone::request_dump();
++}
++
++// DIAG: temporary
++static void print_raw_diag()
++{
++    static uint32_t clipped_seen = 0;
++    const uint32_t clipped = asr::stats().clipped;
++    const i2s_microphone::RawStats raw = i2s_microphone::take_raw_stats();
++    const uint32_t count = raw.count ? raw.count : 1;
++    const double mean = static_cast<double>(raw.sum) / count;
++    const double variance = std::max(raw.sum_squares / count - mean * mean, 0.0);
++    const double ac_db = 10 * std::log10(variance / (8388608.0 * 8388608.0) + 1e-20);
++    ESP_LOGI(TAG, "mic raw: n=%u mean=%.1f min=%ld max=%ld big=%u words=%08lX %08lX %08lX %08lX ac_rms=%.1f dBFS "
++             "clipped_delta=%u", static_cast<unsigned>(raw.count), mean, static_cast<long>(raw.min),
++             static_cast<long>(raw.max), static_cast<unsigned>(raw.big), static_cast<unsigned long>(raw.words[0]),
++             static_cast<unsigned long>(raw.words[1]), static_cast<unsigned long>(raw.words[2]),
++             static_cast<unsigned long>(raw.words[3]), ac_db, static_cast<unsigned>(clipped - clipped_seen));
++    clipped_seen = clipped;
+ }
+ 
+ void DictationApp::print_mic_level()
+@@ -95,6 +119,7 @@ void DictationApp::print_mic_level()
+     ESP_LOGI(TAG, "mic: RMS %.1f dBFS (last 50 ms), peak %.1f dBFS (held 1 s)%s, %u samples clipped since boot",
+              level.rms_db, level.peak_db, level.clipping ? ", clipping" : "",
+              static_cast<unsigned>(asr::stats().clipped));
++    print_raw_diag();
+ }
+ 
+ void DictationApp::show_state(uint32_t now_ms)
+diff --git a/firmware/main/i2s_microphone.cpp b/firmware/main/i2s_microphone.cpp
+index 1b72204..e687404 100644
+--- a/firmware/main/i2s_microphone.cpp
++++ b/firmware/main/i2s_microphone.cpp
+@@ -8,6 +8,7 @@
+ #include "esp_log.h"
+ #include "freertos/FreeRTOS.h"
+ #include "freertos/task.h"
++#include "mic_dump.hpp" // DIAG
+ #include "mic_pipeline.hpp"
+ #include "mic_samples.hpp"
+ #include "pins.hpp"
+@@ -18,7 +19,11 @@ namespace i2s_microphone {
+ 
+ namespace {
+ 
++#ifdef MIC_DIAG_SAMPLE_RATE // DIAG: temporary A/B of the I2S rate
++constexpr uint32_t SAMPLE_RATE = MIC_DIAG_SAMPLE_RATE;
++#else
+ constexpr uint32_t SAMPLE_RATE = 16000;
++#endif
+ constexpr uint32_t DMA_BUFFERS = 8;
+ constexpr uint32_t DMA_FRAMES = 480; // 30 ms each: 240 ms in all, as p4mic
+ constexpr int MAX_READ = 800;        // the service's audio task reads 50 ms at a time
+@@ -31,6 +36,43 @@ bool s_read_error_logged = false;
+ microphone::MicPipeline s_pipeline{SAMPLE_RATE};
+ std::atomic<bool> s_ready{false}; // s_pipeline is the audio task's only
+ 
++// DIAG: raw 24-bit statistics since the last take_raw_stats()
++portMUX_TYPE s_raw_lock = portMUX_INITIALIZER_UNLOCKED;
++RawStats s_raw = {};
++
++void reset_raw(RawStats &stats)
++{
++    stats = {};
++    stats.min = INT32_MAX;
++    stats.max = INT32_MIN;
++}
++
++void add_raw_stats(const int32_t *slots, int count)
++{
++    RawStats block;
++    reset_raw(block);
++    for (int i = 0; i < count; i++) {
++        const int32_t value = slots[i] >> 8;
++        block.sum += value;
++        block.sum_squares += static_cast<double>(value) * value;
++        block.min = std::min(block.min, value);
++        block.max = std::max(block.max, value);
++        block.big += (value > (1 << 22) || value < -(1 << 22)) ? 1 : 0;
++    }
++    portENTER_CRITICAL(&s_raw_lock);
++    if (s_raw.count == 0)
++        reset_raw(s_raw);
++    s_raw.count += count;
++    s_raw.sum += block.sum;
++    s_raw.sum_squares += block.sum_squares;
++    s_raw.min = std::min(s_raw.min, block.min);
++    s_raw.max = std::max(s_raw.max, block.max);
++    s_raw.big += block.big;
++    for (int i = 0; i < 4; i++)
++        s_raw.words[i] = static_cast<uint32_t>(slots[count - 4 + i]);
++    portEXIT_CRITICAL(&s_raw_lock);
++}
++
+ // The driver drops its oldest buffer when the reader is late
+ bool IRAM_ATTR count_overflow(i2s_chan_handle_t, i2s_event_data_t *, void *)
+ {
+@@ -112,8 +154,8 @@ bool open()
+         return fail_open(error);
+     if (const esp_err_t error = start_channel(); error != ESP_OK)
+         return fail_open(error);
+-    ESP_LOGI(TAG, "MS3625: BCLK G%d, WS G%d, SD G%d, gain x%d", pins::MIC_BCLK, pins::MIC_WS, pins::MIC_SD,
+-             static_cast<int>(microphone::MIC_GAIN));
++    ESP_LOGI(TAG, "MS3625: BCLK G%d, WS G%d, SD G%d, gain x%d, DIAG rate %u Hz", pins::MIC_BCLK, pins::MIC_WS,
++             pins::MIC_SD, static_cast<int>(microphone::MIC_GAIN), static_cast<unsigned>(SAMPLE_RATE));
+     return true;
+ }
+ 
+@@ -127,11 +169,25 @@ int read(int16_t *pcm, int count, uint32_t *lost, uint32_t timeout_ms)
+     if (error != ESP_OK && error != ESP_ERR_TIMEOUT)
+         return fail_read(error);
+     const int samples = static_cast<int>(bytes / sizeof slots[0]);
++    if (samples >= 4)
++        add_raw_stats(slots, samples);
+     const auto written = static_cast<int>(s_pipeline.convert(slots, pcm, samples));
++    mic_dump::capture(slots, samples, pcm, written); // DIAG
+     watch_ready();
+     return written;
+ }
+ 
+ bool is_ready() { return s_ready.load(); }
+ 
++void request_dump() { mic_dump::request(SAMPLE_RATE); } // DIAG
++
++RawStats take_raw_stats()
++{
++    portENTER_CRITICAL(&s_raw_lock);
++    const RawStats stats = s_raw;
++    s_raw.count = 0;
++    portEXIT_CRITICAL(&s_raw_lock);
++    return stats;
++}
++
+ } // namespace i2s_microphone
+diff --git a/firmware/main/i2s_microphone.hpp b/firmware/main/i2s_microphone.hpp
+index b8d45dc..13108cb 100644
+--- a/firmware/main/i2s_microphone.hpp
++++ b/firmware/main/i2s_microphone.hpp
+@@ -13,4 +13,17 @@ bool open();
+ // samples the driver dropped to *lost.
+ int read(int16_t *pcm, int count, uint32_t *lost, uint32_t timeout_ms);
+ bool is_ready(); // the start-up discard done; any task
++
++// DIAG: raw 24-bit (slot >> 8) statistics since the last call; count 0 if none
++struct RawStats {
++    uint32_t count;
++    int64_t sum;
++    double sum_squares;
++    int32_t min;
++    int32_t max;
++    uint32_t big; // |x| > 2^22
++    uint32_t words[4]; // the last raw 32-bit slots
++};
++RawStats take_raw_stats();
++void request_dump(); // DIAG: console 'r', see mic_dump.hpp
+ } // namespace i2s_microphone
+diff --git a/firmware/main/mic_dump.cpp b/firmware/main/mic_dump.cpp
+new file mode 100644
+index 0000000..18a696d
+--- /dev/null
++++ b/firmware/main/mic_dump.cpp
+@@ -0,0 +1,121 @@
++// SPDX-License-Identifier: Apache-2.0
++// DIAG: temporary, see mic_dump.hpp
++#include "mic_dump.hpp"
++
++#include <atomic>
++#include <algorithm>
++#include <cstdio>
++#include "esp_heap_caps.h"
++
++namespace mic_dump {
++
++namespace {
++
++constexpr uint32_t CAPTURE_SECONDS = 3;
++constexpr uint32_t MAX_RATE = 48000;
++constexpr uint32_t MAX_SAMPLES = CAPTURE_SECONDS * MAX_RATE;
++constexpr size_t CHUNK_BYTES = 512;
++constexpr int LINES_PER_POLL = 2;
++
++enum Phase : int { IDLE, CAPTURING, FULL, PRINTING };
++
++std::atomic<int> s_phase{IDLE};
++int32_t *s_raw = nullptr;
++int16_t *s_pcm = nullptr;
++uint32_t s_count = 0;   // samples captured, written by the audio task while CAPTURING
++uint32_t s_wanted = 0;
++uint32_t s_rate = 0;
++size_t s_raw_sent = 0;  // bytes printed
++size_t s_pcm_sent = 0;
++char s_line[CHUNK_BYTES * 4 / 3 + 16];
++
++const char BASE64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++
++char *encode_base64(const uint8_t *bytes, size_t size, char *out)
++{
++    for (size_t index = 0; index < size; index += 3) {
++        const size_t left = size - index;
++        const uint32_t word = bytes[index] << 16 | (left > 1 ? bytes[index + 1] << 8 : 0) |
++                              (left > 2 ? bytes[index + 2] : 0);
++        *out++ = BASE64[word >> 18 & 63];
++        *out++ = BASE64[word >> 12 & 63];
++        *out++ = left > 1 ? BASE64[word >> 6 & 63] : '=';
++        *out++ = left > 2 ? BASE64[word & 63] : '=';
++    }
++    *out = '\0';
++    return out;
++}
++
++bool allocate()
++{
++    if (!s_raw)
++        s_raw = static_cast<int32_t *>(heap_caps_malloc(MAX_SAMPLES * sizeof *s_raw, MALLOC_CAP_SPIRAM));
++    if (!s_pcm)
++        s_pcm = static_cast<int16_t *>(heap_caps_malloc(MAX_SAMPLES * sizeof *s_pcm, MALLOC_CAP_SPIRAM));
++    return s_raw && s_pcm;
++}
++
++// Returns false once both buffers are printed
++bool print_chunk()
++{
++    const size_t raw_total = s_count * sizeof *s_raw;
++    const size_t pcm_total = s_count * sizeof *s_pcm;
++    const bool raw = s_raw_sent < raw_total;
++    if (!raw && s_pcm_sent >= pcm_total)
++        return false;
++    const uint8_t *base = raw ? reinterpret_cast<const uint8_t *>(s_raw) : reinterpret_cast<const uint8_t *>(s_pcm);
++    size_t &sent = raw ? s_raw_sent : s_pcm_sent;
++    const size_t size = std::min(CHUNK_BYTES, (raw ? raw_total : pcm_total) - sent);
++    encode_base64(base + sent, size, s_line);
++    printf("DUMP %c %s\n", raw ? 'R' : 'P', s_line);
++    sent += size;
++    return true;
++}
++
++} // namespace
++
++void request(uint32_t sample_rate_hz)
++{
++    if (s_phase.load() != IDLE || !allocate()) {
++        printf("DUMP busy\n");
++        return;
++    }
++    s_rate = sample_rate_hz;
++    s_wanted = CAPTURE_SECONDS * std::min(sample_rate_hz, MAX_RATE);
++    s_count = 0;
++    s_phase.store(CAPTURING);
++    printf("DUMP started\n");
++}
++
++void capture(const int32_t *slots, int slot_count, const int16_t *pcm, int produced)
++{
++    if (s_phase.load(std::memory_order_acquire) != CAPTURING)
++        return;
++    const int32_t *aligned = slots + (slot_count - produced);
++    for (int index = 0; index < produced && s_count < s_wanted; index++, s_count++) {
++        s_raw[s_count] = aligned[index]; // the full slot: the host checks its low byte is 0
++        s_pcm[s_count] = pcm[index];
++    }
++    if (s_count >= s_wanted)
++        s_phase.store(FULL, std::memory_order_release);
++}
++
++void print_some()
++{
++    if (s_phase.load(std::memory_order_acquire) == FULL) {
++        printf("DUMP BEGIN rate=%u n=%u\n", static_cast<unsigned>(s_rate), static_cast<unsigned>(s_count));
++        s_raw_sent = s_pcm_sent = 0;
++        s_phase.store(PRINTING);
++    }
++    if (s_phase.load() != PRINTING)
++        return;
++    for (int line = 0; line < LINES_PER_POLL; line++) {
++        if (print_chunk())
++            continue;
++        printf("DUMP END\n");
++        s_phase.store(IDLE);
++        return;
++    }
++}
++
++} // namespace mic_dump
+diff --git a/firmware/main/mic_dump.hpp b/firmware/main/mic_dump.hpp
+new file mode 100644
+index 0000000..9d121da
+--- /dev/null
++++ b/firmware/main/mic_dump.hpp
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: Apache-2.0
++// DIAG: temporary. Console 'r': 3 s of raw 32-bit I2S slots (24-bit sample << 8) and the pipeline's PCM into PSRAM, then printed as base64.
++#pragma once
++
++#include <cstdint>
++
++namespace mic_dump {
++
++void request(uint32_t sample_rate_hz); // console task: prints "DUMP started" or "DUMP busy"
++// Audio task: the produced PCM and its slots (the last produced of the count slots)
++void capture(const int32_t *slots, int slot_count, const int16_t *pcm, int produced);
++void print_some(); // console task, each loop: a few lines of a finished capture
++
++} // namespace mic_dump

@@ -14,7 +14,7 @@ Firmware: as step 3 (default build). Wiring: steps 2 and 3. Powered by the keybo
 
 | Check | Pass | Result |
 |---|---|---|
-| Boot | blue breathing, dim green under 10 s | |
+| Boot | blue breathing, dim green under 11 s (`mic ready` about 1 s after `Model loaded`) | |
 | LED at halved brightness | Ready dim green visible in room light; Booting breathing never goes dark | |
 | Dictate a sentence | solid red; words appear while speaking, about 2 s behind | |
 | Release | amber about 2 s, the last words, one Trailing Space, dim green | |

@@ -24,6 +24,7 @@ public:
     State state() const { return state_; }
 
     Action model_loaded();
+    Action mic_ready();           // the microphone's start-up discard done: a Press gets all its audio
     Action model_failed();        // missing, corrupt, no SD card, or the recogniser failed: until a reboot
     Action host_ready(bool ready); // the Host has set up the keyboard (false: unplugged or asleep)
     Action pressed(uint32_t now_ms);
@@ -36,9 +37,10 @@ public:
 private:
     Action settle(); // to Ready or Error, outside a Press
     bool in_press() const { return state_ == State::Listening || state_ == State::Finishing; }
+    bool is_booted() const { return model_ && mic_; }
 
     State state_ = State::Booting;
-    bool model_ = false, failed_ = false, host_ = false;
+    bool model_ = false, mic_ = false, failed_ = false, host_ = false;
     bool aborting_ = false; // aborted, and the recogniser not idle yet
     uint32_t press_at_ = 0;
 };

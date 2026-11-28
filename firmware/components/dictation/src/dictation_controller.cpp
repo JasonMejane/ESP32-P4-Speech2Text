@@ -63,10 +63,14 @@ void DictationController::handle_event(RecogniserEvent event, uint32_t now_ms)
         return fail_model("the Model failed: Error until reboot", now_ms);
     case RecogniserEvent::FinishingTimedOut:
         return fail_model("Finishing timed out: Error until reboot", now_ms);
+    case RecogniserEvent::MicReadyTimedOut:
+        return fail_model("the microphone never became ready: Error until reboot", now_ms);
     case RecogniserEvent::TypingFailed:
         return fail_typing(now_ms);
     case RecogniserEvent::PressFinished:
         return finish_press(now_ms);
+    case RecogniserEvent::MicReady:
+        return run_action(machine_.mic_ready(), now_ms);
     case RecogniserEvent::None:
         return;
     }

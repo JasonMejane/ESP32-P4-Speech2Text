@@ -17,8 +17,8 @@ RecogniserEvent RecogniserWatch::poll(const RecogniserStatus &status, uint32_t n
 {
     if (status.failed)
         return report_failure(RecogniserEvent::ModelFailed);
-    if (!loaded_)
-        return watch_load(status);
+    if (!mic_ready_)
+        return watch_start(status, now_ms);
     return watch_press(status, now_ms);
 }
 
@@ -31,12 +31,37 @@ RecogniserEvent RecogniserWatch::report_failure(RecogniserEvent event)
     return event;
 }
 
-RecogniserEvent RecogniserWatch::watch_load(const RecogniserStatus &status)
+RecogniserEvent RecogniserWatch::watch_start(const RecogniserStatus &status, uint32_t now_ms)
+{
+    if (failed_)
+        return RecogniserEvent::None; // the mic timed out
+    if (!loaded_)
+        return watch_load(status, now_ms);
+    return watch_mic(status, now_ms);
+}
+
+RecogniserEvent RecogniserWatch::watch_load(const RecogniserStatus &status, uint32_t now_ms)
 {
     if (!status.loaded)
         return RecogniserEvent::None;
     loaded_ = true;
+    loaded_at_ = now_ms;
     return RecogniserEvent::ModelLoaded;
+}
+
+RecogniserEvent RecogniserWatch::watch_mic(const RecogniserStatus &status, uint32_t now_ms)
+{
+    if (status.mic_ready)
+        return report_mic_ready();
+    if (now_ms - loaded_at_ < MIC_READY_TIMEOUT_MS)
+        return RecogniserEvent::None;
+    return report_failure(RecogniserEvent::MicReadyTimedOut);
+}
+
+RecogniserEvent RecogniserWatch::report_mic_ready()
+{
+    mic_ready_ = true;
+    return RecogniserEvent::MicReady;
 }
 
 RecogniserEvent RecogniserWatch::watch_press(const RecogniserStatus &status, uint32_t now_ms)

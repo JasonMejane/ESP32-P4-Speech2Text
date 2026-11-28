@@ -31,6 +31,8 @@ RecogniserEvent StandInRecogniser::poll(uint32_t now_ms)
 {
     if (!loaded_)
         return watch_load(now_ms);
+    if (!mic_ready_)
+        return report_mic_ready();
     return watch_press(now_ms);
 }
 
@@ -40,6 +42,12 @@ RecogniserEvent StandInRecogniser::watch_load(uint32_t now_ms)
         return RecogniserEvent::None;
     loaded_ = true;
     return RecogniserEvent::ModelLoaded;
+}
+
+RecogniserEvent StandInRecogniser::report_mic_ready()
+{
+    mic_ready_ = true;
+    return RecogniserEvent::MicReady;
 }
 
 RecogniserEvent StandInRecogniser::watch_press(uint32_t now_ms)

@@ -1,0 +1,69 @@
+diff --git a/firmware/components/microphone/include/mic_samples.hpp b/firmware/components/microphone/include/mic_samples.hpp
+index bf050a2..3bf5b8c 100644
+--- a/firmware/components/microphone/include/mic_samples.hpp
++++ b/firmware/components/microphone/include/mic_samples.hpp
+@@ -2,6 +2,7 @@
+ // The I2S microphone's samples into the recogniser's 16-bit PCM. No ESP-IDF here: tested on the PC.
+ #pragma once
+ 
++#include <cstddef>
+ #include <cstdint>
+ 
+ namespace microphone {
+@@ -14,5 +15,6 @@ static_assert(MIC_GAIN > 0 && MIC_GAIN <= 256, "a 24-bit sample times the gain m
+ int16_t scale_sample24(int32_t sample24);
+ // One 24-bit sample, MSB-aligned in its 32-bit I2S slot (the low byte unused), to 16 bits with MIC_GAIN, saturated
+ int16_t convert_sample(int32_t slot);
++void convert_samples(const int32_t *slots, int16_t *pcm, size_t count);
+ 
+ } // namespace microphone
+diff --git a/firmware/components/microphone/src/mic_samples.cpp b/firmware/components/microphone/src/mic_samples.cpp
+index 7abd3fa..7e8ca00 100644
+--- a/firmware/components/microphone/src/mic_samples.cpp
++++ b/firmware/components/microphone/src/mic_samples.cpp
+@@ -13,4 +13,10 @@ int16_t scale_sample24(int32_t sample24) { return saturate_to_pcm16((sample24 *
+ 
+ int16_t convert_sample(int32_t slot) { return scale_sample24(slot >> 8); }
+ 
++void convert_samples(const int32_t *slots, int16_t *pcm, size_t count)
++{
++    for (size_t index = 0; index < count; index++)
++        pcm[index] = convert_sample(slots[index]);
++}
++
+ } // namespace microphone
+diff --git a/tests/host/test_mic_samples.cpp b/tests/host/test_mic_samples.cpp
+index fdee716..ef9b464 100644
+--- a/tests/host/test_mic_samples.cpp
++++ b/tests/host/test_mic_samples.cpp
+@@ -53,6 +53,22 @@ static void a_24_bit_sample_scaled()
+     TEST_ASSERT_EQUAL_INT16(32767, scale_sample24(INT24_MAX));
+     TEST_ASSERT_EQUAL_INT16(-32768, scale_sample24(INT24_MIN));
+ }
++static void a_block()
++{
++    const int32_t slots[] = {0, make_slot_from_pcm16(100), INT32_MAX, INT32_MIN};
++    int16_t pcm[4] = {1, 1, 1, 1};
++    convert_samples(slots, pcm, 4);
++    TEST_ASSERT_EQUAL_INT16(0, pcm[0]);
++    TEST_ASSERT_EQUAL_INT16(100 * MIC_GAIN, pcm[1]);
++    TEST_ASSERT_EQUAL_INT16(32767, pcm[2]);
++    TEST_ASSERT_EQUAL_INT16(-32768, pcm[3]);
++}
++static void an_empty_block()
++{
++    int16_t pcm[1] = {7};
++    convert_samples(nullptr, pcm, 0);
++    TEST_ASSERT_EQUAL_INT16(7, pcm[0]);
++}
+ 
+ int main()
+ {
+@@ -65,5 +81,7 @@ int main()
+     RUN_TEST(just_over_clips);
+     RUN_TEST(full_scale_clips);
+     RUN_TEST(a_24_bit_sample_scaled);
++    RUN_TEST(a_block);
++    RUN_TEST(an_empty_block);
+     return UNITY_END();
+ }

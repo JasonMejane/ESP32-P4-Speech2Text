@@ -13,7 +13,7 @@ constexpr int32_t INT24_MIN = -0x800000;
 constexpr int32_t LOUDEST_UNCLIPPED = INT24_MAX / MIC_GAIN;
 constexpr int32_t QUIETEST_UNCLIPPED = INT24_MIN / MIC_GAIN;
 
-static void expect(int16_t want, int32_t slot) { TEST_ASSERT_EQUAL_INT16(want, convert_sample(slot)); }
+static void expect(int16_t want, int32_t slot) { TEST_ASSERT_EQUAL_INT16(want, scale_sample24(slot >> 8)); }
 static int32_t make_slot(int32_t sample24) { return sample24 * 256; }
 static int32_t make_slot_from_pcm16(int32_t sample16) { return sample16 * 65536; }
 
@@ -47,21 +47,11 @@ static void just_over_clips()
 }
 static void full_scale_clips() { expect(32767, INT32_MAX); expect(-32768, INT32_MIN); }
 
-static void a_block()
+static void a_24_bit_sample_scaled()
 {
-    const int32_t slots[] = {0, make_slot_from_pcm16(100), INT32_MAX, INT32_MIN};
-    int16_t pcm[4] = {1, 1, 1, 1};
-    convert_samples(slots, pcm, 4);
-    TEST_ASSERT_EQUAL_INT16(0, pcm[0]);
-    TEST_ASSERT_EQUAL_INT16(100 * MIC_GAIN, pcm[1]);
-    TEST_ASSERT_EQUAL_INT16(32767, pcm[2]);
-    TEST_ASSERT_EQUAL_INT16(-32768, pcm[3]);
-}
-static void an_empty_block()
-{
-    int16_t pcm[1] = {7};
-    convert_samples(nullptr, pcm, 0);
-    TEST_ASSERT_EQUAL_INT16(7, pcm[0]);
+    TEST_ASSERT_EQUAL_INT16(100 * MIC_GAIN, scale_sample24(100 * 256));
+    TEST_ASSERT_EQUAL_INT16(32767, scale_sample24(INT24_MAX));
+    TEST_ASSERT_EQUAL_INT16(-32768, scale_sample24(INT24_MIN));
 }
 
 int main()
@@ -74,7 +64,6 @@ int main()
     RUN_TEST(the_loudest_unclipped);
     RUN_TEST(just_over_clips);
     RUN_TEST(full_scale_clips);
-    RUN_TEST(a_block);
-    RUN_TEST(an_empty_block);
+    RUN_TEST(a_24_bit_sample_scaled);
     return UNITY_END();
 }

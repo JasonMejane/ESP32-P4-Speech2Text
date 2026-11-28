@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// The Model (the fork's asr_service) as the main loop's recogniser. No ESP-IDF here: tested on the PC against fakes of
-// the asr:: and transcript:: functions.
+// The Model (the fork's asr_service) and the I2S microphone as the main loop's recogniser. No ESP-IDF here: tested on
+// the PC against fakes of the asr::, transcript:: and i2s_microphone::is_ready() functions.
 #pragma once
 
 #include "recogniser.hpp"

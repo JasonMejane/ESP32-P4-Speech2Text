@@ -1,0 +1,33 @@
+diff --git a/firmware/components/microphone/include/mic_samples.hpp b/firmware/components/microphone/include/mic_samples.hpp
+--- a/firmware/components/microphone/include/mic_samples.hpp
++++ b/firmware/components/microphone/include/mic_samples.hpp
+@@ -12,5 +12,7 @@
+ 
+ // One 24-bit sample to 16 bits with MIC_GAIN, saturated
+ int16_t scale_sample24(int32_t sample24);
++// One 24-bit sample, MSB-aligned in its 32-bit I2S slot (the low byte unused), to 16 bits with MIC_GAIN, saturated
++int16_t convert_sample(int32_t slot);
+ 
+ } // namespace microphone
+diff --git a/firmware/components/microphone/src/mic_samples.cpp b/firmware/components/microphone/src/mic_samples.cpp
+--- a/firmware/components/microphone/src/mic_samples.cpp
++++ b/firmware/components/microphone/src/mic_samples.cpp
+@@ -11,4 +11,6 @@
+ 
+ int16_t scale_sample24(int32_t sample24) { return saturate_to_pcm16((sample24 * MIC_GAIN) >> 8); }
+ 
++int16_t convert_sample(int32_t slot) { return scale_sample24(slot >> 8); }
++
+ } // namespace microphone
+diff --git a/tests/host/test_mic_samples.cpp b/tests/host/test_mic_samples.cpp
+--- a/tests/host/test_mic_samples.cpp
++++ b/tests/host/test_mic_samples.cpp
+@@ -13,7 +13,7 @@
+ constexpr int32_t LOUDEST_UNCLIPPED = INT24_MAX / MIC_GAIN;
+ constexpr int32_t QUIETEST_UNCLIPPED = INT24_MIN / MIC_GAIN;
+ 
+-static void expect(int16_t want, int32_t slot) { TEST_ASSERT_EQUAL_INT16(want, scale_sample24(slot >> 8)); }
++static void expect(int16_t want, int32_t slot) { TEST_ASSERT_EQUAL_INT16(want, convert_sample(slot)); }
+ static int32_t make_slot(int32_t sample24) { return sample24 * 256; }
+ static int32_t make_slot_from_pcm16(int32_t sample16) { return sample16 * 65536; }
+ 

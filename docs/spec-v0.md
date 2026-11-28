@@ -30,11 +30,11 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 
 | State | Meaning | LED |
 |---|---|---|
-| Booting | powered, Model not yet in memory | blue, breathing |
-| Ready | Model loaded, Host keyboard set up, waiting for a Press | dim green |
+| Booting | powered, Model not yet in memory, or the microphone in its 1 s start-up discard | blue, breathing |
+| Ready | Model loaded, microphone ready, Host keyboard set up, waiting for a Press | dim green |
 | Listening | Press in progress, final words typed as they come | solid red |
 | Finishing | Press ended. Recognising the audio already captured and typing the rest. No new audio | amber |
-| Error | Model missing or corrupt, no SD card, or the Host has not set up the keyboard | red, blinking |
+| Error | Model missing or corrupt, no SD card, the microphone not ready 5 s after the Model, or the Host has not set up the keyboard | red, blinking |
 
 ### Rules
 
@@ -48,6 +48,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 - Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
 - The Host keyboard going away (unplug or suspend), or a typing failure, **during** Listening or Finishing aborts the Press: nothing more is typed, the device goes to Error, then back to Ready once the Host is back **and** the recogniser has finished flushing.
 - Finishing that has not ended after 10 s means the recogniser is stuck: Error until a reboot, as a Model failure.
+- A microphone not ready 5 s after the Model is loaded (its start-up discard is 1 s): Error until a reboot, as a Model failure.
 
 ## 4. Hardware
 

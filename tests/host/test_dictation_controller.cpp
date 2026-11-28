@@ -90,10 +90,16 @@ void set_button(bool down)
 
 void assert_state(State expected) { TEST_ASSERT_EQUAL(expected, controller->state()); }
 
+void boot()
+{
+    emit(RecogniserEvent::ModelLoaded);
+    emit(RecogniserEvent::MicReady);
+}
+
 void make_ready()
 {
     set_host(true);
-    emit(RecogniserEvent::ModelLoaded);
+    boot();
     assert_state(State::Ready);
 }
 
@@ -121,17 +127,31 @@ void setUp()
 }
 void tearDown() {}
 
-static void ready_once_host_then_model()
+static void ready_once_host_then_model_then_mic()
 {
     set_host(true);
     assert_state(State::Booting);
     emit(RecogniserEvent::ModelLoaded);
+    assert_state(State::Booting);
+    emit(RecogniserEvent::MicReady);
     assert_state(State::Ready);
+}
+
+static void no_start_while_the_mic_warms_up()
+{
+    set_host(true);
+    emit(RecogniserEvent::ModelLoaded);
+    set_button(true);
+    assert_state(State::Booting);
+    set_button(false);
+    emit(RecogniserEvent::MicReady);
+    assert_state(State::Ready);
+    TEST_ASSERT_EQUAL_STRING("", recogniser.calls.c_str());
 }
 
 static void ready_once_model_then_host()
 {
-    emit(RecogniserEvent::ModelLoaded);
+    boot();
     assert_state(State::Error);
     set_host(true);
     assert_state(State::Ready);
@@ -161,7 +181,7 @@ static void no_start_while_booting()
 
 static void no_start_in_error()
 {
-    emit(RecogniserEvent::ModelLoaded);
+    boot();
     set_button(true);
     TEST_ASSERT_EQUAL_STRING("", recogniser.calls.c_str());
     assert_state(State::Error);
@@ -287,6 +307,19 @@ static void finishing_timed_out_aborts_and_is_an_error_until_reboot()
     assert_state(State::Error);
 }
 
+static void a_mic_never_ready_is_an_error_until_reboot()
+{
+    set_host(true);
+    emit(RecogniserEvent::ModelLoaded);
+    emit(RecogniserEvent::MicReadyTimedOut);
+    assert_state(State::Error);
+    TEST_ASSERT_TRUE(journal.has("E the microphone never became ready: Error until reboot"));
+    set_host(false);
+    set_host(true);
+    emit(RecogniserEvent::MicReady);
+    assert_state(State::Error);
+}
+
 static void a_faked_model_failure_is_an_error()
 {
     make_ready();
@@ -310,7 +343,7 @@ static void a_failed_trailing_space_is_ignored_until_the_host_is_seen_gone()
 
 static void the_host_comes_before_the_button()
 {
-    emit(RecogniserEvent::ModelLoaded);
+    boot();
     button = true;
     step();
     host = true;
@@ -321,9 +354,10 @@ static void the_host_comes_before_the_button()
 static void the_button_comes_before_the_recogniser()
 {
     set_host(true);
+    emit(RecogniserEvent::ModelLoaded);
     button = true;
     step();
-    recogniser.next = RecogniserEvent::ModelLoaded;
+    recogniser.next = RecogniserEvent::MicReady;
     step(DEBOUNCE_MS);
     assert_state(State::Ready);
     TEST_ASSERT_EQUAL_STRING("", recogniser.calls.c_str());
@@ -414,7 +448,8 @@ static void a_typing_failure_while_finishing_aborts_then_ready_with_the_host()
 int main()
 {
     UNITY_BEGIN();
-    RUN_TEST(ready_once_host_then_model);
+    RUN_TEST(ready_once_host_then_model_then_mic);
+    RUN_TEST(no_start_while_the_mic_warms_up);
     RUN_TEST(ready_once_model_then_host);
     RUN_TEST(a_debounced_press_starts_and_its_release_stops);
     RUN_TEST(no_start_while_booting);
@@ -428,6 +463,7 @@ int main()
     RUN_TEST(a_typing_failure_aborts_then_ready_with_the_host);
     RUN_TEST(a_model_failure_is_an_error_until_reboot);
     RUN_TEST(finishing_timed_out_aborts_and_is_an_error_until_reboot);
+    RUN_TEST(a_mic_never_ready_is_an_error_until_reboot);
     RUN_TEST(a_faked_model_failure_is_an_error);
     RUN_TEST(a_failed_trailing_space_is_ignored_until_the_host_is_seen_gone);
     RUN_TEST(the_host_comes_before_the_button);

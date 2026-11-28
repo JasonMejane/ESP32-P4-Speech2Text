@@ -27,7 +27,8 @@ add_library(dictation STATIC ${COMPONENTS}/dictation/src/button.cpp ${COMPONENTS
                              ${COMPONENTS}/dictation/src/dictation_controller.cpp)
 target_include_directories(dictation PUBLIC ${COMPONENTS}/dictation/include)
 target_link_libraries(dictation PUBLIC keyboard)
-add_library(microphone STATIC ${COMPONENTS}/microphone/src/mic_samples.cpp)
+add_library(microphone STATIC ${COMPONENTS}/microphone/src/mic_samples.cpp ${COMPONENTS}/microphone/src/dc_blocker.cpp
+                              ${COMPONENTS}/microphone/src/mic_pipeline.cpp)
 target_include_directories(microphone PUBLIC ${COMPONENTS}/microphone/include)
 # main's recogniser glue, against the test's fakes of the fork's asr:: and transcript:: functions
 set(MAIN ${CMAKE_CURRENT_LIST_DIR}/../../firmware/main)
@@ -50,7 +51,8 @@ endforeach()
 
 enable_testing()
 foreach(t test_utf8 test_cms_layout test_text_typer test_button test_state_machine test_led_pattern test_word_feed
-          test_recogniser_watch test_stand_in_recogniser test_mic_samples test_asr_recogniser
+          test_recogniser_watch test_stand_in_recogniser test_mic_samples test_dc_blocker test_mic_pipeline
+          test_asr_recogniser
           test_dictation_controller)
     add_executable(${t} ${t}.cpp)
     target_link_libraries(${t} PRIVATE keyboard dictation microphone asr_glue unity)

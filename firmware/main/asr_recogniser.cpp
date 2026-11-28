@@ -2,6 +2,7 @@
 #include "asr_recogniser.hpp"
 #include <cstring>
 #include "asr_service.hpp"
+#include "i2s_microphone.hpp"
 #include "transcript.hpp"
 
 using dictation::FinalWord;
@@ -27,6 +28,7 @@ RecogniserStatus read_status()
     RecogniserStatus status;
     status.loaded = is_loaded(state);
     status.failed = has_failed(state);
+    status.mic_ready = i2s_microphone::is_ready();
     status.streams_done = asr::streams_done();
     return status;
 }

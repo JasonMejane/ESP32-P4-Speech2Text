@@ -13,15 +13,51 @@ static void in(State want) { TEST_ASSERT_EQUAL(static_cast<int>(want), static_ca
 static void does(Action want, Action got) { TEST_ASSERT_EQUAL(static_cast<int>(want), static_cast<int>(got)); }
 static void nothing(Action got) { does(Action::None, got); }
 
-static void to_ready() { m.host_ready(true); m.model_loaded(); in(State::Ready); }
+static void boot() { m.model_loaded(); m.mic_ready(); }
+static void to_ready() { m.host_ready(true); boot(); in(State::Ready); }
 static void to_listening(uint32_t at = 1000) { to_ready(); does(Action::StartListening, m.pressed(at)); in(State::Listening); }
 static void to_finishing() { to_listening(); does(Action::StopListening, m.released()); in(State::Finishing); }
 
 // ---- boot
 static void boots() { in(State::Booting); }
-static void ready_when_the_model_and_the_host_are() { nothing(m.host_ready(true)); in(State::Booting); nothing(m.model_loaded()); in(State::Ready); }
-static void no_host_keyboard_is_an_error() { nothing(m.model_loaded()); in(State::Error); }
-static void recovers_when_the_host_sets_up_the_keyboard() { m.model_loaded(); nothing(m.host_ready(true)); in(State::Ready); }
+static void ready_when_the_model_the_mic_and_the_host_are()
+{
+    nothing(m.host_ready(true));
+    in(State::Booting);
+    nothing(m.model_loaded());
+    in(State::Booting);
+    nothing(m.mic_ready());
+    in(State::Ready);
+}
+static void the_mic_may_be_ready_before_the_model()
+{
+    m.host_ready(true);
+    nothing(m.mic_ready());
+    in(State::Booting);
+    nothing(m.model_loaded());
+    in(State::Ready);
+}
+static void booting_until_the_mic_without_a_host() { nothing(m.model_loaded()); in(State::Booting); }
+static void a_press_while_the_mic_warms_up_is_ignored()
+{
+    m.host_ready(true);
+    m.model_loaded();
+    nothing(m.pressed(1));
+    in(State::Booting);
+    m.mic_ready();
+    nothing(m.released());
+    in(State::Ready);
+}
+static void a_failure_while_the_mic_warms_up_is_an_error()
+{
+    m.model_loaded();
+    nothing(m.model_failed());
+    in(State::Error);
+    m.mic_ready();
+    in(State::Error);
+}
+static void no_host_keyboard_is_an_error() { m.model_loaded(); nothing(m.mic_ready()); in(State::Error); }
+static void recovers_when_the_host_sets_up_the_keyboard() { boot(); nothing(m.host_ready(true)); in(State::Ready); }
 static void the_host_may_come_and_go_while_booting() { m.host_ready(true); nothing(m.host_ready(false)); in(State::Booting); m.host_ready(true); in(State::Booting); }
 static void a_failed_model_is_an_error() { nothing(m.model_failed()); in(State::Error); }
 static void a_failed_model_stays_an_error()
@@ -52,7 +88,7 @@ static void presses_follow_each_other()
 // ---- a Press only counts if it starts in Ready
 static void ignored_while_booting() { nothing(m.pressed(1)); in(State::Booting); nothing(m.released()); in(State::Booting); }
 static void held_from_booting_does_not_start() { nothing(m.pressed(1)); to_ready(); nothing(m.tick(50)); in(State::Ready); nothing(m.released()); in(State::Ready); }
-static void ignored_in_error() { m.model_loaded(); nothing(m.pressed(1)); in(State::Error); nothing(m.released()); in(State::Error); }
+static void ignored_in_error() { boot(); nothing(m.pressed(1)); in(State::Error); nothing(m.released()); in(State::Error); }
 static void ignored_while_finishing() { to_finishing(); nothing(m.pressed(2000)); in(State::Finishing); nothing(m.released()); in(State::Finishing); }
 static void held_from_finishing_does_not_start()
 {
@@ -136,12 +172,17 @@ static void a_failure_in_ready_is_an_error() { to_ready(); nothing(m.model_faile
 static void a_stray_finished_is_ignored() { nothing(m.finished(true)); in(State::Booting); to_ready(); nothing(m.finished(true)); in(State::Ready); }
 static void finished_while_listening_is_ignored() { to_listening(); nothing(m.finished(true)); in(State::Listening); }
 static void the_model_again_changes_nothing() { to_listening(); nothing(m.model_loaded()); in(State::Listening); }
+static void the_mic_again_changes_nothing() { to_listening(); nothing(m.mic_ready()); in(State::Listening); }
 
 int main()
 {
     UNITY_BEGIN();
     RUN_TEST(boots);
-    RUN_TEST(ready_when_the_model_and_the_host_are);
+    RUN_TEST(ready_when_the_model_the_mic_and_the_host_are);
+    RUN_TEST(the_mic_may_be_ready_before_the_model);
+    RUN_TEST(booting_until_the_mic_without_a_host);
+    RUN_TEST(a_press_while_the_mic_warms_up_is_ignored);
+    RUN_TEST(a_failure_while_the_mic_warms_up_is_an_error);
     RUN_TEST(no_host_keyboard_is_an_error);
     RUN_TEST(recovers_when_the_host_sets_up_the_keyboard);
     RUN_TEST(the_host_may_come_and_go_while_booting);
@@ -176,5 +217,6 @@ int main()
     RUN_TEST(a_stray_finished_is_ignored);
     RUN_TEST(finished_while_listening_is_ignored);
     RUN_TEST(the_model_again_changes_nothing);
+    RUN_TEST(the_mic_again_changes_nothing);
     return UNITY_END();
 }

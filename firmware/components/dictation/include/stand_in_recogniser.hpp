@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Stands in for the Model in step 2 (no SD card, no microphone): "loads" in 3 s, and each Press types "press N" once
-// finished. A Press shorter than 1 s types nothing, to show that an empty Press gets no Trailing Space.
+// Stands in for the Model in step 2 (no SD card, no microphone): "loads" in 3 s, its microphone ready at once, and
+// each Press types "press N" once finished. A Press shorter than 1 s types nothing, to show that an empty Press gets
+// no Trailing Space.
 #pragma once
 
 #include "recogniser.hpp"
@@ -25,6 +26,7 @@ public:
 private:
     void stop_after(uint32_t now_ms, uint32_t finish_ms);
     RecogniserEvent watch_load(uint32_t now_ms);
+    RecogniserEvent report_mic_ready();
     RecogniserEvent watch_press(uint32_t now_ms);
     RecogniserEvent finish_press();
 
@@ -33,7 +35,7 @@ private:
     uint32_t presses_ = 0;
     uint32_t started_ms_ = 0, stopped_ms_ = 0;
     uint32_t finish_ms_ = 0; // from stopped_ms_
-    bool loaded_ = false, stopping_ = false, aborted_ = false, any_text_ = false;
+    bool loaded_ = false, mic_ready_ = false, stopping_ = false, aborted_ = false, any_text_ = false;
 };
 
 } // namespace dictation

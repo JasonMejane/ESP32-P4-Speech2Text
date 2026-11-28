@@ -40,6 +40,8 @@ On USB-C power alone 5VIN reads ≈ 1.4 V, so the LED may stay dark: ignore it h
 | `l` in the monitor | `mic: no level yet (the microphone runs only once the Model is loaded)` (expected here: no mic in this build; the bracket is the firmware's generic note) | pass |
 | `f` in the monitor | `Model failure (faked): Error until reboot` | pass |
 
+Note: after this pass the `l` wording changed; the firmware now prints `mic: not ready (no level yet)` here.
+
 ## Check: keyboard cable only (USB-A, LED and editor)
 
 No console: the LED colours are watched by eye, and each Press shows up as `press N` typed into the editor.

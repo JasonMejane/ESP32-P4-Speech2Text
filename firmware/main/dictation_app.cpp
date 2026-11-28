@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "i2s_microphone.hpp"
 #include "led_pattern.hpp"
 #include "pins.hpp"
 
@@ -23,12 +24,6 @@ constexpr UBaseType_t TASK_PRIORITY = 4;
 constexpr BaseType_t TASK_CORE = 0;
 
 uint32_t read_now_ms() { return pdTICKS_TO_MS(xTaskGetTickCount()); }
-
-bool is_mic_running()
-{
-    const asr::State state = asr::state();
-    return state == asr::IDLE || state == asr::LISTENING || state == asr::FINISHING;
-}
 
 const char *name_state(State state)
 {
@@ -92,8 +87,8 @@ void DictationApp::run_command(char key, uint32_t now_ms)
 
 void DictationApp::print_mic_level()
 {
-    if (!is_mic_running()) {
-        ESP_LOGI(TAG, "mic: no level yet (the microphone runs only once the Model is loaded)");
+    if (!i2s_microphone::is_ready()) {
+        ESP_LOGI(TAG, "mic: not ready (no level yet)");
         return;
     }
     const asr::Level level = asr::level();
