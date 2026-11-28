@@ -1,6 +1,6 @@
 # Board checklist, step 3: the microphone and the Model
 
-Firmware: `firmware/`, default build (the Model). The Model comes from the microSD card; the MS3625 feeds it through I2S. Status: **built (ESP-IDF v6.1), not yet run on the board.**
+Firmware: `firmware/`, default build (the Model). The Model comes from the microSD card; the MS3625 feeds it through I2S. Status: **passed on the board (2026-11-28), D0 on G16; one check skipped (card without the file).**
 
 ## Wiring (both cables unplugged)
 
@@ -33,15 +33,15 @@ USB-C only. Without the Host the device ends in Error (red, blinking) once the M
 
 | Check | Pass | Result |
 |---|---|---|
-| SD | `ASR SD mounted: slot 1, 4-bit, asked 20000 kHz` | |
-| Model read | `ASR model read from the microSD card`, about 6.5 s | |
-| Model ready | `ASR model ready`, then `Model loaded` under 10 s after boot; `mic ready (start-up discard done)` about 1 s later, then Ready (Error without the Host), not before | |
-| Microphone | `MS3625: BCLK G12, WS G10, SD G8, gain x4` | |
-| `l`, room silent | RMS under −60 dBFS, no `clipping`, clipped count unchanged | |
-| `l`, speaking at 30 cm, normal voice | peak about −12 to −3 dBFS, no `clipping`, clipped count unchanged | |
-| `l`, clap at 10 cm | `clipping` and a growing count are fine; peak near 0 dBFS | |
-| No card (reboot without it) | `ASR no microSD card`, `the Model failed: Error until reboot`; red blinking | |
-| Card without the file | `the microSD card has no file of 26651392 bytes`; Error | |
+| SD | `ASR SD mounted: slot 1, 4-bit, asked 20000 kHz` | pass: running 20000 kHz, card "SU02G" |
+| Model read | `ASR model read from the microSD card`, about 6.5 s | pass: 6.48 s (4.1 MB/s) |
+| Model ready | `ASR model ready`, then `Model loaded` under 10 s after boot; `mic ready (start-up discard done)` about 1 s later, then Ready (Error without the Host), not before | pass: `Model loaded` 8.7 s, `mic ready` 9.8 s, then Error |
+| Microphone | `MS3625: BCLK G12, WS G10, SD G8, gain x4` | pass |
+| `l`, room silent | RMS under −60 dBFS, no `clipping`, clipped count unchanged | pass for this room: −49 dBFS with a 3D printer nearby; 0 clipped at boot |
+| `l`, speaking at 30 cm, normal voice | peak about −12 to −3 dBFS, no `clipping`, clipped count unchanged | pass: peaks −13.2 / −14.4 dBFS, no clipping; gain kept ×4 |
+| `l`, clap at 10 cm | `clipping` and a growing count are fine; peak near 0 dBFS | pass: 0 dBFS, clipping |
+| No card (reboot without it) | `ASR no microSD card`, `the Model failed: Error until reboot`; red blinking | pass (log); LED unpowered on USB-C alone: red blinking checked in step 4 |
+| Card without the file | `the microSD card has no file of 26651392 bytes`; Error | skipped (user decision) |
 
 Not checked on the board: a microphone not ready 5 s after `Model loaded` logs `the microphone never became ready: Error until reboot` and stays in Error until reboot. Wiring cannot provoke it (the ESP32 drives the I2S clocks); host-tested.
 

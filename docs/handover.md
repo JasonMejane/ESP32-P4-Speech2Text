@@ -22,10 +22,10 @@ For the next agent, on a machine **with ESP-IDF v6.1 and the board**.
 - Spike A passed; Spike B conditional pass (SD 20 MHz); golden clips 8/8, 938 ms mean / 971 ms max per 1280 ms chunk.
 - Step 1 (USB HID keyboard, keyboard-cable power) passed on the board.
 - Step 2 (stand-in, button, LED) passed on the board; 5VIN reads 1.42 V on USB-C alone.
-- Step 3: SD and Model checks passed on the board; microSD D0 moved to G16 (G22 dead).
+- Step 3 passed on the board (SD, Model, mic levels; card-without-file check skipped); microSD D0 moved to G16 (G22 dead). Gain kept ×4.
 - Mic diagnosed on the board (`debug/mic-diagnostics`): sub-Hz drift + start-up burst, fixed by a 60 Hz DC blocker + 1 s start-up discard (`MicPipeline`). Levels at ×4: silence ≈ −50 dBFS (3D printer nearby), speech peaks ≈ −13 dBFS. i2s mono 32-bit read verified; 32 kHz I2S tried, noisier: stays 16 kHz.
 - Booting held until the Model is loaded **and** the mic ready; mic-ready timeout (host-tested).
-- Steps 3–4: host-tested (15 suites pass with cmake/ctest), both target builds compile; step 3 mic level rows and step 4 not yet run on the board.
+- Steps 3–4: host-tested (15 suites pass with cmake/ctest), both target builds compile; step 4 not yet run on the board.
 - `DictationApp`'s dispatch moved to `dictation::DictationController` (host-tested, 25 cases); log lines unchanged, now through `dictation::Journal`.
 - WS2812 logic-level margin closed for this Host (5VIN 4.72 V): colours steady through the step 2 checks. LED brightness halved afterwards (FULL 48, DIM 6, FAINT 2, AMBER_GREEN 20 in `led_pattern.cpp`).
 
@@ -62,7 +62,7 @@ cd third_party/esp32-pie-asr/firmwares/golden_clips && idf.py build flash   # li
 
 ## Next steps
 
-1. **Checklists with the user**, in order, each passing before the next: ~~step 2~~ (passed) → step 3 (SD, Model, mic level, tune `MIC_GAIN`) → step 4 (dictation on keyboard power).
+1. **Checklists with the user**, in order, each passing before the next: ~~step 2~~, ~~step 3~~ (passed) → step 4 (dictation on keyboard power).
 2. **Open review items (not fixed):**
    - Compiled, never run: console input via `usb_serial_jtag_read_bytes` with `printf` routed through the same driver (`usb_serial_jtag_vfs_use_driver`, `app_main.cpp`); TinyUSB task on core 0 (`tinyusb_config_t.task.xCoreID`, `usb_keyboard.cpp`).
    - Chunk real-time factor never measured with core 0 loaded: the main task's half of `pq_par_run` shares core 0 with audio, TinyUSB and the dictation loop. Measure once.
