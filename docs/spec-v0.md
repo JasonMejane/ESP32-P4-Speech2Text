@@ -115,7 +115,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 2. **Spike B**, only if A passes: wire the SD card; Model load < 10 s; 8/8 golden clips identical; mean chunk time < 1100 ms. → `docs/spikes/spike-b-results.md`. If A or B fails, choose the fallback from the cause: rewrite the rounding kernels, or move to a v3 board.
 3. If both pass, set ADR 0002 to `accepted`, then:
    - fork esp32-pie-asr on GitHub; (done)
-   - create our GitHub repo (private until we decide to open-source); (done)
+   - create our GitHub repo, private until v0 works; (done: public from v0)
    - add the fork as a submodule; (done)
    - start the firmware test-first. (done: steps 1–4 passed on the board)
 4. Suggested firmware order, each step on the board before the next:
