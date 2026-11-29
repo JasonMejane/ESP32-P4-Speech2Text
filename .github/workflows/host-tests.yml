@@ -17,12 +17,12 @@ jobs:
   host-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: true # asr_service headers from third_party/esp32-pie-asr
 
       # ESP-IDF v6.1's own Unity commit, without the whole of ESP-IDF
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: ThrowTheSwitch/Unity
           ref: bf560290f6020737eafaa8b5cbd2177c3956c03f
