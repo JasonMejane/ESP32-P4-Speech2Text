@@ -24,7 +24,7 @@ Card: FAT32, `kroko-en-q24-v1.bin` in its top folder (`scripts/fetch-model.sh`; 
 ## Run
 
 ```bash
-get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
+source ~/esp/esp-idf-v6.1/export.sh && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 ```
 
 USB-C only. Without the Host the device ends in Error (red, blinking) once the Model is loaded and the mic ready: expected here. A Press needs the Host: step 4.

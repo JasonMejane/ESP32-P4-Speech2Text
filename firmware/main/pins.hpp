@@ -12,6 +12,6 @@ constexpr gpio_num_t LED = GPIO_NUM_1;      // WS2812 DIN
 constexpr gpio_num_t MIC_BCLK = GPIO_NUM_12; // MS3625 SCK (step 3)
 constexpr gpio_num_t MIC_WS = GPIO_NUM_10;   // MS3625 WS (step 3)
 constexpr gpio_num_t MIC_SD = GPIO_NUM_8;    // MS3625 SD (step 3); L/R to GND
-// USB keyboard: D+ G27, D- G26 (fixed by the chip). SD card: see third_party/esp32-pie-asr and ADR 0003.
+// USB keyboard: D+ G27, D- G26 (fixed by the chip). SD card: asr_setup.cpp (ADR 0003).
 
 } // namespace pins

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """mic.py [port]: resets the board (RTS), prints its console for 36 s and sends 'l' on a schedule, marked
 "### <s> <label>": silent at 13 and 14 s, speech at 20 and 23 s, clap at 29 and 33 s. Needs pyserial (IDF python)."""
 import sys

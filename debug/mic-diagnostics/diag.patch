@@ -1,8 +1,9 @@
 diff --git a/firmware/main/CMakeLists.txt b/firmware/main/CMakeLists.txt
-index 0c580ce..64772d6 100644
+index 3c0933f..9812660 100644
 --- a/firmware/main/CMakeLists.txt
 +++ b/firmware/main/CMakeLists.txt
-@@ -1,6 +1,11 @@
+@@ -1,7 +1,12 @@
+ # SPDX-License-Identifier: Apache-2.0
  idf_component_register(SRCS "app_main.cpp" "dictation_app.cpp" "esp_journal.cpp" "usb_keyboard.cpp" "status_led.cpp"
                              "i2s_microphone.cpp" "asr_setup.cpp" "asr_recogniser.cpp"
 +                            "mic_dump.cpp" # DIAG

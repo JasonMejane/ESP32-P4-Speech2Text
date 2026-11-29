@@ -41,7 +41,7 @@ After a Press ends, the device recognises the audio already captured and types t
 _Avoid_: transcribing, processing, flushing
 
 **Error**:
-The device cannot dictate: Model missing or corrupt, storage absent, or the Host has not set up the keyboard.
+The device cannot dictate: Model missing or corrupt, storage absent, the microphone not ready 5 s after the Model, the recogniser stuck in Finishing, or the Host has not set up the keyboard.
 _Avoid_: fault
 
 ### Host side

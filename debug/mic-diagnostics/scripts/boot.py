@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """boot.py [port]: resets the board (RTS) and prints its console for 15 s. Needs pyserial (IDF python)."""
 import sys
 import time

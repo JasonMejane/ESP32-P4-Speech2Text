@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """dump_capture.py <label> <delay_s> [--port PORT] [--out DIR] [--decoder PYTHON]
 Waits delay_s, sends 'r', saves the log until DUMP END to DIR/dump_<label>.log, then decodes it into DIR/<label>/
 with dump_to_wav.py (next to this script) run by PYTHON (numpy, matplotlib). Run with the IDF python env (pyserial).

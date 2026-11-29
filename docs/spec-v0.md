@@ -14,7 +14,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 - Streaming typing during a Press, then Finishing after release.
 - One WS2812 status LED and one Push-to-Talk Button.
 - Host: Linux required, Windows desired.
-- Keyboard Layout chosen at build time. Default: Canadian Multilingual Standard (CMS).
+- Keyboard Layout fixed at compile time (`keyboard::cms_layout()` in `firmware/main/app_main.cpp`). Only Canadian Multilingual Standard (CMS) so far.
 
 **Not in v0**
 - OLED screen.
@@ -34,7 +34,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 | Ready | Model loaded, microphone ready, Host keyboard set up, waiting for a Press | dim green |
 | Listening | Press in progress, final words typed as they come | solid red |
 | Finishing | Press ended. Recognising the audio already captured and typing the rest. No new audio | amber |
-| Error | Model missing or corrupt, no SD card, the microphone not ready 5 s after the Model, or the Host has not set up the keyboard | red, blinking |
+| Error | Model missing or corrupt, no SD card, the microphone not ready 5 s after the Model, the Host has not set up the keyboard, or the recogniser stuck in Finishing | red, blinking |
 
 ### Rules
 
@@ -44,8 +44,8 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 - Only **final** words are typed. The Model never revises committed tokens, so no backspacing is needed. A word split by the decoder's timeout can continue without a space (the `cont` flag), so join it correctly.
 - Text is typed as the Model produces it: mixed case and punctuation.
 - A character the Keyboard Layout cannot produce is **skipped** and logged on the debug port. CMS types all printable ASCII but `^`, `` ` `` and `~` (dead keys), and é è à ç ù with their capitals. Curly quotes and long dashes are typed as their plain forms.
-- **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; that behaviour is still to be tested.
-- Typing pace: a **5 ms** delay between HID reports by default (about 100 characters/s), configurable at build time.
+- **CapsLock compensation:** the device reads the Host's CapsLock LED state and inverts Shift for letters. CMS digits under CapsLock on Linux have a known xkb bug; on the board (step 1, KDE Wayland) digits stayed digits.
+- Typing pace: a **5 ms** delay between HID reports (about 100 characters/s), a compile-time constant (`TextTyper::DEFAULT_REPORT_DELAY_MS` in `firmware/components/keyboard/include/text_typer.hpp`).
 - The Host keyboard going away (unplug or suspend), or a typing failure, **during** Listening or Finishing aborts the Press: nothing more is typed, the device goes to Error, then back to Ready once the Host is back **and** the recogniser has finished flushing.
 - Finishing that has not ended after 10 s means the recogniser is stuck: Error until a reboot, as a Model failure.
 - A microphone not ready 5 s after the Model is loaded (its start-up discard is 1 s): Error until a reboot, as a Model failure.
@@ -54,7 +54,7 @@ A USB device that types what you say into the Host, fully offline. Hold the Push
 
 | Part | Choice | Notes |
 |---|---|---|
-| MCU board | **M5Stack M5Stamp P4**, ESP32-P4NRW32, 32 MB PSRAM, 16 MB flash, listed at 360 MHz | Probably **chip revision v1.x**. esp32-pie-asr targets v3 → ADR 0002, Spikes A/B |
+| MCU board | **M5Stack M5Stamp P4** ([docs](https://docs.m5stack.com/en/core/Stamp-P4)), ESP32-P4NRW32, 32 MB PSRAM, 16 MB flash, listed at 360 MHz | Probably **chip revision v1.x**. esp32-pie-asr targets v3 → ADR 0002, Spikes A/B |
 | Microphone | **MS3625**, sold as INMP441-compatible I2S MEMS | No manufacturer datasheet found. 16 kHz mono expected |
 | Storage | **passive 3.3 V microSD breakout** on **SDMMC slot 1, 4-bit, GPIO matrix** (1-bit fallback) | Not SPI (too slow). Not slot 0 (pins behind a 0.4 mm board-to-board connector) → ADR 0003. 5 V "SPI modules" with buffers won't work |
 | Keyboard USB | USB-C breakout **with D+/D−** on the **FS OTG pads** | Debug and flashing stay on the board's own USB-C (USB-Serial-JTAG) |
@@ -76,7 +76,7 @@ Keyboard USB (pins confirmed on the M5Stamp P4 schematic of 2026-03-16):
 
 Keep D+/D− short (under 10 cm) and twisted. No external pull-ups. Optional ESD protection: USBLC6-2SC6.
 
-SD (proposed): CLK G23, CMD G21, D0 G16, D1 G18, D2 G17, D3 G20, DET G19 (card detect, only logged). CLK drive strength 0 (Spike B). Pull-ups on CMD and D0–D3: the breakout's built-in 47 kΩ. 10 µF + 100 nF at the card.
+SD: CLK G23, CMD G21, D0 G16, D1 G18, D2 G17, D3 G20, DET G19 (card detect, only logged). CLK drive strength 0 (Spike B). Pull-ups on CMD and D0–D3: the breakout's built-in 47 kΩ. 10 µF + 100 nF at the card.
 
 I2S mic: SCK **G12**, WS **G10**, SD **G8**, L/R to GND. Button **G0**, LED data **G1** (the 32 kHz crystal pins: the RTC clock runs on the internal RC). Still free: G2–G7, G13–G15 and G39. G22 is dead on this board, do not use.
 Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G41/G52 (Ethernet, if used).
@@ -88,7 +88,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
   - `p4sdcard`: slot, pins and power become configurable.
   - The mic source swaps ES8311 for `i2s_std` RX. About 100 lines in `audio_ring.cpp`.
   - Build settings for a v1 chip, if needed.
-- **USB:** esp_tinyusb, **HID keyboard only**, on the **full-speed port** (`TINYUSB_PORT_FULL_SPEED_0`). The library defaults to HS on the P4.
+- **USB:** esp_tinyusb, **HID keyboard only**, on the **full-speed port** (`TINYUSB_PORT_FULL_SPEED_0`). The library defaults to HS on the P4. VID:PID `303a:4004` (serial `0001`) is from Espressif's test/development range: fine for personal use; request a PID from [espressif/usb-pids](https://github.com/espressif/usb-pids) before distributing devices.
 - **Logs:** USB-Serial-JTAG console on the board's own USB-C.
 - **Our modules, each behind an interface so it can be faked in host tests:**
   - `AudioSource`: the I2S microphone.
@@ -117,7 +117,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
    - fork esp32-pie-asr on GitHub; (done)
    - create our GitHub repo (private until we decide to open-source); (done)
    - add the fork as a submodule; (done)
-   - start the firmware test-first. (started)
+   - start the firmware test-first. (done: steps 1–4 passed on the board)
 4. Suggested firmware order, each step on the board before the next:
    1. HID keyboard typing a fixed string through `KeyboardLayout`/CMS.
    2. Button + LED + state machine.
@@ -126,7 +126,7 @@ Pins to avoid: G24–G27 (USB), G34–G36 (straps), G37/G38 (UART0), G28–G33/G
 
 ## 9. Open questions
 
-- Behaviour of CMS digits under CapsLock on Linux. The xkb tables are right (`tests/host/test_cms_xkb.cpp`); still to see on a desktop, in the step 1 checklist.
+- Behaviour of CMS digits under CapsLock on other Linux desktops. The xkb tables are right (`tests/host/test_cms_xkb.cpp`); KDE Wayland passed in the step 1 checklist.
 - MS3625 actual specs (bit depth, sensitivity). The gain is fixed at build time in our driver (`MIC_GAIN`, ×4 ≈ +12 dB); measure the level on the device (console `l`) and tune it.
 - Windows support in v0: "desired", to be tested once Linux works.
 

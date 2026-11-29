@@ -18,7 +18,7 @@ G0/G1 are the 32 kHz crystal pins; the firmware uses the internal RC clock (`CON
 ## Run
 
 ```bash
-get_idf6 && cd firmware
+source ~/esp/esp-idf-v6.1/export.sh && cd firmware
 idf.py -B build-stand-in -D SDKCONFIG=build-stand-in/sdkconfig \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.stand_in" -p /dev/ttyACM0 flash monitor
 ```

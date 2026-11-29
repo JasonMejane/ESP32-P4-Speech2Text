@@ -1,7 +1,21 @@
+# Builds
 build/
-build-stand-in/
+build-*/
 managed_components/
 sdkconfig
 sdkconfig.old
-logs/
+
+# Local data: the Model is never redistributed (scripts/fetch-model.sh)
 /models/
+logs/
+out/
+
+# Editors and tools
+.cache/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+__pycache__/
+/.ci/

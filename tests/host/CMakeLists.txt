@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The pure logic's tests, on the PC: cmake -S tests/host -B build/host && cmake --build build/host && ctest --test-dir build/host
 cmake_minimum_required(VERSION 3.22)
 project(speech2text_host_tests C CXX)

@@ -19,7 +19,7 @@ struct BusSetting {
 constexpr BusSetting BUS_SETTINGS[] = {{4, 20000}, {4, 10000}, {1, 20000}};
 constexpr int SETTING_COUNT = sizeof BUS_SETTINGS / sizeof BUS_SETTINGS[0];
 
-// SDMMC slot 1 through the GPIO matrix, powered by the board's 3.3 V (ADR 0003, handover)
+// SDMMC slot 1 through the GPIO matrix, powered by the board's 3.3 V (ADR 0003)
 p4sdcard::Config build_card_config(const BusSetting &bus)
 {
     p4sdcard::Config config;

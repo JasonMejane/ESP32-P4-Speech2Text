@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """capture.py [port]: resets the board (RTS), prints its console for 40 s, sends 'l' at 30 s and 'f' at 34 s.
 Needs pyserial (IDF python)."""
 import sys

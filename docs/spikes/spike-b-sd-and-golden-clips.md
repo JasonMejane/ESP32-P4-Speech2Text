@@ -24,8 +24,6 @@ Local branch `spike-b-m5stamp`, on top of `68fcf81`:
 | `761b140` | Spike B: the step 3 patches and `firmwares/spike_b/` |
 | `5dcb3b7` | New SD pins (G17–G23), DET log line, CLK drive 0, CMD12 before mounting, fallback on a failed read, 2026-11-22 |
 
-The clone has no global git identity on this machine, so its local `user.name` and `user.email` were copied from this repo.
-
 ## Facts from reading upstream (commit `68fcf81`)
 
 - **Reference numbers.** `benchmarks/timing/stream_check.txt` was measured on the Function-EV board: chip v3 at 400 MHz, PSRAM at 250 MHz, with the screen running. All 8 clips matched. It took 895.8 ms per 1.28 s chunk: features 14.0, encoder 742.2, search 138.1 ms. PSRAM free ≈ 700 KB, internal RAM free ≈ 73 KB.
@@ -48,7 +46,7 @@ Proposed pins, from the free set G2–G8, G10, G12–G23, G39. Check them agains
 |---|---|---|
 | CLK | G23 | none |
 | CMD | G21 | 47 kΩ, on the breakout |
-| D0 | G22 | 47 kΩ, on the breakout |
+| D0 | G22 (later G16: G22 is dead on this board, ADR 0003) | 47 kΩ, on the breakout |
 | D1 | G18 | 47 kΩ, on the breakout |
 | D2 | G17 | 47 kΩ, on the breakout |
 | D3 | G20 | 47 kΩ, on the breakout |
@@ -94,7 +92,7 @@ This section records what was done, including where it differs from the original
    - `sdkconfig.defaults` is `live_transcriber`'s, plus `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y` and the custom partition table. `sdkconfig.v1` is a copy of Spike A's.
 5. **Build:**
    ```bash
-   get_idf6
+   source ~/esp/esp-idf-v6.1/export.sh
    cd ~/spikes/esp32-pie-asr/firmwares/spike_b
    rm -f sdkconfig
    idf.py -D IDF_TARGET=esp32p4 -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.v1" build
@@ -105,7 +103,7 @@ This section records what was done, including where it differs from the original
 ## 4. Run and capture
 
 ```bash
-get_idf6
+source ~/esp/esp-idf-v6.1/export.sh
 cd ~/spikes/esp32-pie-asr/firmwares/spike_b && mkdir -p logs
 idf.py -p /dev/ttyACM0 flash monitor | tee logs/spike_b.txt   # wait for "SPIKE done", then Ctrl+]
 grep -a "SPIKE\|ASR" logs/spike_b.txt | tr -d '\r'

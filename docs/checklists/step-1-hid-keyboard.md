@@ -17,7 +17,7 @@ The board is powered by its own USB-C. Leaving VBUS off avoids two supplies on t
 ## Run
 
 ```bash
-get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
+source ~/esp/esp-idf-v6.1/export.sh && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 ```
 
 1. Plug the board's own USB-C, flash, open the monitor.
@@ -34,6 +34,8 @@ get_idf6 && cd firmware && idf.py -p /dev/ttyACM0 flash monitor
 | Speed | the log's `typed in N ms`, about 11–13 ms per character | Pass: 2080 ms for 208 characters, 10 ms each |
 | Unplug the keyboard while typing | the log says `stopped: the Host is gone`, no crash | Pass: stopped after 961 ms, no crash (see note) |
 | Plug it back | `ready` again, `t` works | Pass: `ready`, then typed in 2080 ms |
+
+Note: the `t` command and `TEST_TEXT` were removed after this step; the dictation firmware replaced them.
 
 Note: without VBUS the board cannot see the cable being pulled. Typing stops at once because the Host stops polling, but `Host keyboard: not ready` is logged only at the next plug-in (bus reset). Once the board is powered from the keyboard cable, unplugging turns it off, so this does not matter.
 

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Host tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true # asr_service headers from third_party/esp32-pie-asr
+
+      # ESP-IDF v6.1's own Unity commit, without the whole of ESP-IDF
+      - uses: actions/checkout@v4
+        with:
+          repository: ThrowTheSwitch/Unity
+          ref: bf560290f6020737eafaa8b5cbd2177c3956c03f
+          path: .ci/unity
+
+      - name: Install libxkbcommon (the ca(multix) oracle)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data
+
+      - name: Configure
+        run: cmake -S tests/host -B build/host -DUNITY_DIR="$GITHUB_WORKSPACE/.ci/unity/src"
+
+      - name: Build
+        run: cmake --build build/host --parallel
+
+      - name: Test
+        run: ctest --test-dir build/host --output-on-failure

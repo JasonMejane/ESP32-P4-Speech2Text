@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Decode a 'DUMP' serial log (R = raw 32-bit I2S slots, P = pipeline int16 PCM) to WAVs, a plot and stats.
 Usage: dump_to_wav.py <log> [out_dir, default ./out]   (needs numpy; matplotlib optional)"""
 import base64

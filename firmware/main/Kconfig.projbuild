@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 menu "Speech2Text"
 
     config SPEECH2TEXT_STAND_IN_RECOGNISER
