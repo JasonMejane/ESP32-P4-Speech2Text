@@ -19,3 +19,6 @@ out/
 .DS_Store
 __pycache__/
 /.ci/
+
+# Quantization tooling, its own project (may become a submodule)
+/krk-quant/

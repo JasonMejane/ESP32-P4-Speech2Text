@@ -45,7 +45,7 @@ microSD: 4-bit SDMMC slot 1 at 20 MHz, 10 µF + 100 nF at the card, the breakout
 
 ## Get the Model
 
-The Model weights are CC-BY-SA 4.0 and are **not** in this repo. Download and verify them (SHA-256, pinned revision):
+The Model weights are **not** in this repo and have their own licence terms (see [License](#license)). Download and verify them (SHA-256, pinned revision):
 
 ```bash
 scripts/fetch-model.sh     # → models/kroko-en-q24-v1.bin
@@ -96,5 +96,5 @@ cmake -S tests/host -B build/host && cmake --build build/host && ctest --test-di
 
 - This project's code: [Apache-2.0](LICENSE).
 - ASR engine: [esp32-pie-asr](https://github.com/BoumedineBillal/esp32-pie-asr) (BoumedineBillal), Apache-2.0, used through a fork as a git submodule (`third_party/esp32-pie-asr`).
-- Model weights: Kroko by Banafo, CC-BY-SA 4.0, via Hugging Face [`BoumedineBillal/esp32-pie-asr-kroko-en`](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en). Not distributed here.
+- Model weights: not part of this repo, not distributed here. Derived by esp32-pie-asr from Kroko by Banafo (2025-08-06 release). The [esp32-pie-asr model card](https://huggingface.co/BoumedineBillal/esp32-pie-asr-kroko-en) labels them CC-BY-SA 4.0, but [Banafo's model card history](https://huggingface.co/Banafo/Kroko-ASR/blob/de5691bd6b/README.md) states those `.onnx` models are for non-commercial use only. Check the licence yourself before any use beyond personal, non-commercial use.
 - ESP-IDF and the components fetched at build time (`esp_tinyusb`, `led_strip`) keep their own licences.
