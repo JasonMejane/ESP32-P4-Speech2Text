@@ -2,6 +2,8 @@
 
 Facts, decisions and open items not in the [spec](spec-v0.md). Last updated 2026-11-28.
 
+French support (outside v0) is paused: see [handoff-fr.md](handoff-fr.md).
+
 ## Hardware (author's board)
 
 - M5Stamp P4, ESP32-P4 **v1.3**: `REV_LESS_V3`, 360 MHz CPU, PSRAM 200 MHz.
