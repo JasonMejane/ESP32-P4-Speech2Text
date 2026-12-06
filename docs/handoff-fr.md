@@ -2,6 +2,13 @@
 
 Start here to resume French support. Outside v0 scope (`spec-v0.md:21` says no French); update the spec when it becomes a version.
 
+**Rule for upstream (esp32-pie-asr) commits:** follow upstream's commit conventions (author jmejane, a single plain commit). Jason always pushes.
+
+**Rules for upstream (esp32-pie-asr) code, override our global CLAUDE.md there:**
+- Follow his repo's conventions: same code style, same test style, same comment style and density (not less, not more).
+- Add a French test only where an English counterpart exists to mirror. No other new tests.
+- Before Jason pushes: squash the PR branch into a single commit (squash-merge may be disabled upstream).
+
 ## Agreed plan with upstream (Billal, Hugging Face discussion)
 
 Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBillal/esp32-pie-asr/issues/1), "French Kroko support", opened by Jason.
@@ -10,7 +17,28 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
 2. **Jason, PR 1:** firmware loads the activation tables from the model file (one firmware, several languages). **Wait for step 1**, to follow his format.
 3. **Jason, PR 2 (separate):** French WER on MLS FR, then Common Voice FR.
 
-## State
+## State (2026-12-06)
+
+- Billal answered on #1 (2026-12): French model on HF `BoumedineBillal/esp32-pie-asr-kroko-fr` rev `661c3606`; compile-time language switch (`PIEASR_LANG`), not tables in KRK1 (spike C design dropped). Licence: his card says CC-BY-SA 4.0; our check: source `.onnx` same non-commercial situation as EN (unresolved, Jason chose to follow his repo).
+- PR 1 done locally: fork branch `french-build` = 1 squashed commit `fd31754` on upstream/main `68fcf81`, worktree `../pieasr-worktrees/french-build`, backup `french-build-presquash`. Design and state: [pr1-fr-build-design.md](pr1-fr-build-design.md); PR text: [pr1-fr-pr-description.md](pr1-fr-pr-description.md). 2 review rounds done. Not pushed (Jason pushes). Not tested on hardware.
+- Pending Billal (asked on #1): voice_control tile vs live_transcriber-only French release; French golden test.
+- **PR 1 is on hold until Billal answers the 2 questions on #1.** Then:
+  1. Apply his answers (Voice control tile, French golden test) on `french-build`, with the same rules (his conventions, tests only mirroring English ones), plus a review.
+  2. Squash again into one commit: `git reset --soft upstream/main && git commit -m "French build: PIEASR_LANG=fr (tables, live_transcriber, scripts, web, CI)"`. Check: author jmejane, plain message.
+  3. Update [pr1-fr-pr-description.md](pr1-fr-pr-description.md) (the Open points section).
+  4. Fetch `upstream`; if `main` moved, rebase `french-build` on it and rerun the host tests and firmware builds.
+  5. Jason pushes and opens the PR:
+     ```sh
+     cd ../pieasr-worktrees/french-build
+     git push -u origin french-build
+     gh pr create -R BoumedineBillal/esp32-pie-asr --base main --head JasonMejane:french-build \
+       --title "French build: PIEASR_LANG=fr" \
+       --body-file ../../ESP32-P4-Speech2Text/docs/pr1-fr-pr-description.md
+     ```
+- Next: PR 2 (French WER: French normalizer, Common Voice FR incl. Quebec, MLS FR).
+- Kept for builds: podman image `docker.io/espressif/idf:v6.1` (8.6 GB, used instead of a local ESP-IDF). Remove after PR 2: `podman rmi docker.io/espressif/idf:v6.1`.
+
+## State at pause (2026-11-30)
 
 - Step 1 not done yet: nothing published at pause time. Check issue #1 and his Hugging Face account first.
 - Spike C (activation tables, KRK1 format, seam, candidate designs, tests): [spikes/spike-c-activation-tables.md](spikes/spike-c-activation-tables.md). Recommended design, pending his format: f32 `calib.*` entries in the KRK1 file, version 3, compiled tables kept as fallback.
