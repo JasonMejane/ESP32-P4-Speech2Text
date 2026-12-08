@@ -28,5 +28,5 @@ The language is chosen at compile time, as discussed in #1:
 
 ## Open points
 
-- Voice control tile and a French golden test: waiting for your answers in #1. This PR takes the simple route: the French release flashes `live_transcriber`, and there is no French golden test.
+- Voice control tile and French golden test (my 2 questions on #1): I went with the simple route. The French release flashes `live_transcriber`, so `voice_control` and its home screen are unchanged, and there is no French golden test. Happy to add either (`voice_control` in French with the tile disabled, or a golden test on a few FLEURS fr clips) if you want them.
 - French WER scoring needs a French normalizer (`’` and `'` handled the same way), so `run_wer.sh` isn't changed here; it comes with the WER PR.
