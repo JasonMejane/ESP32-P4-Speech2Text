@@ -17,6 +17,16 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
 2. **Jason, PR 1:** firmware loads the activation tables from the model file (one firmware, several languages). **Wait for step 1**, to follow his format.
 3. **Jason, PR 2 (separate):** French WER on MLS FR, then Common Voice FR.
 
+## State (2026-12-08)
+
+- **PR 1 merged** upstream ([#2](https://github.com/BoumedineBillal/esp32-pie-asr/pull/2), merge `12a6aa4`; upstream/main now `1687a66`). Billal tested it on his P4X (release, flash page, FR on board, EN unchanged). Rest continues in #1: voice_control in French, French golden test, French normalizer/WER.
+- Ready to push (fork branches off upstream/main `1687a66`, worktrees in `../pieasr-worktrees/`; 2 review rounds each; Jason pushes):
+  - PR 2 French WER, branch `french-wer`, commit `077d24b`: MLS FR test beam4 8.44 % [8.17, 8.73] (clips), greedy 8.59 %. State: [pr2-fr-wer-state.md](pr2-fr-wer-state.md), PR text: [pr2-fr-wer-pr-description.md](pr2-fr-wer-pr-description.md). Unit tests live in our repo: `tools/fr-wer-tests/`.
+  - PR 3 French golden test, branch `french-golden`, commit `8b703a1` (8 FLEURS dev clips). State: [pr3-fr-golden-state.md](pr3-fr-golden-state.md), PR text: [pr3-fr-golden-pr-description.md](pr3-fr-golden-pr-description.md).
+  - PR 2 and PR 3 both edit README credits: the second merged needs a trivial rebase.
+- Next: PR 4 voice_control in French (tile disabled, "English only"), assumed wanted. Then Common Voice FR incl. Quebec (separate WER PR; MDC download, speakers file needed for speaker CIs).
+- Leftovers for Jason: fork `main` still at `68fcf81` (sync: `gh repo sync JasonMejane/esp32-pie-asr`); fork branch `origin/french-build` can be deleted; local `french-build`, `french-build-presquash` and the `french-build` worktree on the external drive (prune when the drive is mounted).
+
 ## State (2026-12-06)
 
 - Billal answered on #1 (2026-12): French model on HF `BoumedineBillal/esp32-pie-asr-kroko-fr` rev `661c3606`; compile-time language switch (`PIEASR_LANG`), not tables in KRK1 (spike C design dropped). Licence: his card says CC-BY-SA 4.0; our check: source `.onnx` same non-commercial situation as EN (unresolved, Jason chose to follow his repo).
