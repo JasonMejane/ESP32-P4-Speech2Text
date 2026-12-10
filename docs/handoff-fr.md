@@ -1,4 +1,4 @@
-# Handoff: French support (paused 2026-11-30)
+# Handoff: French support (updated 2026-12-10)
 
 Start here to resume French support. It's outside the v0 scope (`spec-v0.md:21` says no French), so update the spec when it becomes a version.
 
@@ -16,6 +16,20 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
 1. **Billal:** converts French Kroko to KRK1, publishes it on Hugging Face with its activation tables. His quantization pipeline stays private.
 2. **Jason, PR 1:** firmware loads the activation tables from the model file (one firmware, several languages). **Wait for step 1**, to follow his format.
 3. **Jason, PR 2 (separate):** French WER on MLS FR, then Common Voice FR.
+
+## State (2026-12-10)
+
+- PR 2 and PR 3 merged upstream (#3, #4); upstream/main now `813ea1b`. Their worktrees and local branches are removed.
+- PR 4, voice_control in French, is ready to push. Branch `french-voice-control`, commit `c834dd8` on `813ea1b`, worktree `../pieasr-worktrees/french-voice-control`, backup `french-voice-control-presquash` (`026a274`, without the last comment fix). 1 review round, no critical or major issues; not tested on hardware. Design and decisions: [pr4-fr-voice-control-design.md](pr4-fr-voice-control-design.md), state: [pr4-fr-voice-control-state.md](pr4-fr-voice-control-state.md), PR text: [pr4-fr-voice-control-pr-description.md](pr4-fr-voice-control-pr-description.md). Jason pushes:
+  ```sh
+  cd ../pieasr-worktrees/french-voice-control
+  git push -u origin french-voice-control
+  gh pr create -R BoumedineBillal/esp32-pie-asr --base main --head JasonMejane:french-voice-control \
+    --title "French voice_control: Voice control tile disabled (English only)" \
+    --body-file <repo>/docs/pr4-fr-voice-control-pr-description.md
+  ```
+- Next: Common Voice FR incl. Quebec (separate WER PR; MDC download, speakers file needed for speaker CIs).
+- Leftovers for Jason: delete the merged fork branches `origin/french-wer`, `origin/french-golden`, `origin/french-build`; local `french-build`, `french-build-presquash` and the `french-build` worktree on the external drive (prune when the drive is mounted). Keep podman `docker.io/espressif/idf:v6.1` (8.6 GB) until PR 4 is merged.
 
 ## State (2026-12-08)
 
