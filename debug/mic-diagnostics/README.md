@@ -1,6 +1,6 @@
 # Microphone diagnostics
 
-Temporary firmware instrumentation and PC scripts used on 2026-11-28 to diagnose the MS3625 I2S microphone's level and noise. Kept out of the firmware; restore it when the microphone needs measuring again.
+Temporary firmware instrumentation and PC scripts I used on 2026-11-28 to diagnose the MS3625 I2S microphone's level and noise. They're kept out of the firmware; restore them when the microphone needs measuring again.
 
 - `diag.patch`: the firmware changes (raw 24-bit statistics on `l`, a 3 s raw + PCM dump on `r`, an I2S rate override). Touches `firmware/main` only.
 - `scripts/`: PC side.
@@ -17,7 +17,7 @@ idf.py -B build-diag32 -DMIC_DIAG_SAMPLE_RATE=32000 build       # 32 kHz I2S (BC
 idf.py -B build-diag16 -p /dev/ttyACM0 flash
 ```
 
-Use a separate build directory per rate: the CMake cache keeps `MIC_DIAG_SAMPLE_RATE`. The boot log shows the rate: `MS3625: ..., gain x4, DIAG rate 16000 Hz`.
+Use a separate build directory per rate, because the CMake cache keeps `MIC_DIAG_SAMPLE_RATE`. The boot log shows the rate: `MS3625: ..., gain x4, DIAG rate 16000 Hz`.
 
 ## Remove
 
@@ -26,7 +26,7 @@ git apply -R debug/mic-diagnostics/diag.patch
 rm -rf firmware/build-diag16 firmware/build-diag32
 ```
 
-Check: `grep -rn DIAG firmware/main` prints nothing.
+Afterwards, `grep -rn DIAG firmware/main` should print nothing.
 
 ## Console keys
 
@@ -50,7 +50,7 @@ DUMP END
 
 ## Scripts
 
-The serial scripts need pyserial: run them with the IDF python (`. ~/esp/esp-idf-v6.1/export.sh`, then `python`). The decoder needs numpy (matplotlib optional): system `/usr/bin/python3`. Default port `/dev/ttyACM0`. Close `idf.py monitor` first.
+The serial scripts need pyserial, so run them with the IDF python (`. ~/esp/esp-idf-v6.1/export.sh`, then `python`). The decoder needs numpy (matplotlib is optional) and runs on the system `/usr/bin/python3`. The default port is `/dev/ttyACM0`. Close `idf.py monitor` first.
 
 | Script | Run | Does |
 |---|---|---|
@@ -64,6 +64,6 @@ The serial scripts need pyserial: run them with the IDF python (`. ~/esp/esp-idf
 
 - Sample alignment is correct: the slot's low byte is always `00`, no bit errors.
 - The MS3625 has a large sub-Hz drift, up to ±1.4M raw (about −15 dBFS), and a burst of about 1 s at start-up.
-- 32 kHz (BCLK 2.048 MHz) was noisier than 16 kHz: kept 16 kHz.
+- 32 kHz (BCLK 2.048 MHz) was noisier than 16 kHz, so I kept 16 kHz.
 - Fix (in `components/microphone`, `MicPipeline`): a 60 Hz DC blocker before the gain, and a 1 s start-up discard (500 ms still left 34 clipped samples at boot).
 - After the fix, at gain x4: silence about −45 to −50 dBFS with a 3D printer nearby; speech at 30 cm peaks about −13 dBFS; claps at 10 cm clip.

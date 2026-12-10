@@ -2,8 +2,7 @@
 
 Procedure: [spike-b-sd-and-golden-clips.md](spike-b-sd-and-golden-clips.md). Go/no-go input for [ADR 0002](../adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md); also validates [ADR 0003](../adr/0003-sd-on-sdmmc-slot1-gpio-matrix.md).
 
-Date run: 2026-11-22
-Verdict: **conditional pass**. Everything passes except the SD clock: 20 MHz instead of 40, the most this card accepts. 40 MHz is untested.
+Run on 2026-11-22. Verdict: conditional pass. Everything passes except the SD clock, which runs at 20 MHz instead of 40, the most this card accepts. 40 MHz is untested.
 
 Boot log: chip v1.3, 360 MHz, 32 MB PSRAM at 200 MHz.
 
@@ -12,7 +11,7 @@ Boot log: chip v1.3, 360 MHz, 32 MB PSRAM at 200 MHz.
 | Item | Value | Pass |
 |---|---|---|
 | Card | `SU02G`, 2,032,664,576 bytes (SDSC, 2 GB) | |
-| Bus width and clock | 4-bit, asked 40 MHz, running **20 MHz**, CLK drive strength 0 | conditional |
+| Bus width and clock | 4-bit, asked 40 MHz, running 20 MHz, CLK drive strength 0 | conditional |
 | DET (G19) with the card in | 1 | information only |
 
 ## 2. Model load

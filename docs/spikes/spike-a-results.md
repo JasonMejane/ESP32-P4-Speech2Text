@@ -2,22 +2,19 @@
 
 Procedure: [spike-a-chip-and-kernels.md](spike-a-chip-and-kernels.md). Go/no-go input for [ADR 0002](../adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md).
 
-Date started: 2026-11-09
-Date completed: 2026-11-09
-Verdict: **pass**
+Started and completed on 2026-11-09. Verdict: pass.
 
 ## 1. Chip
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Chip revision | **v1.3** | `esptool --chip esp32p4 chip-id`, confirmed in boot log |
-| Flash size | **16 MB** | `esptool --chip esp32p4 flash-id` |
-| PSRAM size | **32 MB** | boot log: `Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator` |
-| CPU frequency | **360 MHz** | boot log: `cpu freq: 360000000 Hz` |
+| Chip revision | v1.3 | `esptool --chip esp32p4 chip-id`, confirmed in boot log |
+| Flash size | 16 MB | `esptool --chip esp32p4 flash-id` |
+| PSRAM size | 32 MB | boot log: `Found 32MB PSRAM device`, `Adding pool of 32768K of PSRAM memory to heap allocator` |
+| CPU frequency | 360 MHz | boot log: `cpu freq: 360000000 Hz` |
 
-v1.3 is a **v1.x** chip, so the v1 overrides in step 3 apply and the repo's
-stock `sdkconfig.defaults` is not sufficient on its own. This matches the
-expectation recorded in ADR 0002.
+v1.3 is a v1.x chip, so the v1 overrides in step 3 apply and the repo's stock
+`sdkconfig.defaults` isn't enough on its own. ADR 0002 expected this.
 
 ## 2. Effective sdkconfig (step 4)
 
@@ -31,7 +28,7 @@ CONFIG_CACHE_L2_CACHE_256KB=y
 CONFIG_CACHE_L2_CACHE_LINE_128B=y
 ```
 
-Matches expected: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, both L2 cache options `=y`. Nothing dropped.
+As expected: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, and both L2 cache options `=y`. Nothing was dropped.
 
 ## 3. Kernel run (step 5)
 
@@ -64,14 +61,10 @@ kernels done
 
 ## Pass criteria check
 
-- `kernels done` appeared in the log. ✓
-- Every `<n> wrong` count is 0 (verified by the grep above). ✓
-- Boot log shows 32 MB of PSRAM. ✓
-
-All three criteria met → **pass**.
+All three criteria are met, so the spike passes: `kernels done` appeared in the log, every `<n> wrong` count is 0 (verified by the grep above), and the boot log shows 32 MB of PSRAM.
 
 ## Findings
 
-None. All 22 PIE kernel tests pass with 0 wrong values on this v1.3 chip under the v1 overrides (`REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`). The rounding-mode risk flagged in ADR 0002 for `elementwise.S`, `depthwise.S`, and `output.S` did not materialize — `out_act8`, `out_add16`, `out_tab16`, and `dw16` (depthwise) all report 0 wrong.
+None. All 22 PIE kernel tests pass with 0 wrong values on this v1.3 chip under the v1 overrides (`REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`). The rounding-mode risk flagged in ADR 0002 for `elementwise.S`, `depthwise.S`, and `output.S` didn't materialise: `out_act8`, `out_add16`, `out_tab16` and `dw16` (depthwise) all report 0 wrong.
 
-This clears the chip/kernel go-no-go gate for ADR 0002. The real-time-margin question (0.78–0.86 RTF estimate) is still open and is Spike B's concern, not this spike's.
+This clears the chip/kernel go-no-go gate for ADR 0002. The real-time margin (estimated at 0.78–0.86 RTF) is still an open question, and it belongs to Spike B, not this one.

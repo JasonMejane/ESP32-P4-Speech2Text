@@ -1,10 +1,10 @@
 # Handoff: French support (paused 2026-11-30)
 
-Start here to resume French support. Outside v0 scope (`spec-v0.md:21` says no French); update the spec when it becomes a version.
+Start here to resume French support. It's outside the v0 scope (`spec-v0.md:21` says no French), so update the spec when it becomes a version.
 
 **Rule for upstream (esp32-pie-asr) commits:** follow upstream's commit conventions (author jmejane, a single plain commit). Jason always pushes.
 
-**Rules for upstream (esp32-pie-asr) code, override our global CLAUDE.md there:**
+**Rules for upstream (esp32-pie-asr) code.** In that repo they override our global CLAUDE.md:
 - Follow his repo's conventions: same code style, same test style, same comment style and density (not less, not more).
 - Add a French test only where an English counterpart exists to mirror. No other new tests.
 - Before Jason pushes: squash the PR branch into a single commit (squash-merge may be disabled upstream).
@@ -19,19 +19,19 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
 
 ## State (2026-12-08)
 
-- **PR 1 merged** upstream ([#2](https://github.com/BoumedineBillal/esp32-pie-asr/pull/2), merge `12a6aa4`; upstream/main now `1687a66`). Billal tested it on his P4X (release, flash page, FR on board, EN unchanged). Rest continues in #1: voice_control in French, French golden test, French normalizer/WER.
+- **PR 1 merged** upstream ([#2](https://github.com/BoumedineBillal/esp32-pie-asr/pull/2), merge `12a6aa4`; upstream/main now `1687a66`). Billal tested it on his P4X (release, flash page, FR on board, EN unchanged). The rest continues in #1: voice_control in French, French golden test, French normalizer/WER.
 - Ready to push (fork branches off upstream/main `1687a66`, worktrees in `../pieasr-worktrees/`; 2 review rounds each; Jason pushes):
   - PR 2 French WER, branch `french-wer`, commit `077d24b`: MLS FR test beam4 8.44 % [8.17, 8.73] (clips), greedy 8.59 %. State: [pr2-fr-wer-state.md](pr2-fr-wer-state.md), PR text: [pr2-fr-wer-pr-description.md](pr2-fr-wer-pr-description.md). Unit tests live in our repo: `tools/fr-wer-tests/`.
   - PR 3 French golden test, branch `french-golden`, commit `8b703a1` (8 FLEURS dev clips). State: [pr3-fr-golden-state.md](pr3-fr-golden-state.md), PR text: [pr3-fr-golden-pr-description.md](pr3-fr-golden-pr-description.md).
-  - PR 2 and PR 3 both edit README credits: the second merged needs a trivial rebase.
-- Next: PR 4 voice_control in French (tile disabled, "English only"), assumed wanted. Then Common Voice FR incl. Quebec (separate WER PR; MDC download, speakers file needed for speaker CIs).
+  - PR 2 and PR 3 both edit the README credits, so whichever merges second needs a trivial rebase.
+- Next: PR 4, voice_control in French (tile disabled, "English only"), which we assume is wanted. Then Common Voice FR incl. Quebec (separate WER PR; MDC download, speakers file needed for speaker CIs).
 - Leftovers for Jason: fork `main` still at `68fcf81` (sync: `gh repo sync JasonMejane/esp32-pie-asr`); fork branch `origin/french-build` can be deleted; local `french-build`, `french-build-presquash` and the `french-build` worktree on the external drive (prune when the drive is mounted).
 
 ## State (2026-12-06)
 
 - Billal answered on #1 (2026-12): French model on HF `BoumedineBillal/esp32-pie-asr-kroko-fr` rev `661c3606`; compile-time language switch (`PIEASR_LANG`), not tables in KRK1 (spike C design dropped). Licence: his card says CC-BY-SA 4.0; our check: source `.onnx` same non-commercial situation as EN (unresolved, Jason chose to follow his repo).
 - PR 1 done locally: fork branch `french-build` = 1 squashed commit `fd31754` on upstream/main `68fcf81`, worktree on the external drive (`pieasr-worktrees/french-build`; listed prunable when that drive is unmounted, don't prune), backup `french-build-presquash`. Design and state: [pr1-fr-build-design.md](pr1-fr-build-design.md); PR text: [pr1-fr-pr-description.md](pr1-fr-pr-description.md). 2 review rounds done. Not pushed (Jason pushes). Not tested on hardware.
-- Asked Billal on #1: voice_control tile vs live_transcriber-only French release; French golden test. No answer yet.
+- Asked Billal on #1 about the voice_control tile vs a live_transcriber-only French release, and about a French golden test. No answer yet.
 - **Decision (Jason, 2026-12-08): don't wait; open PR 1 with the defaults** (French builds only `live_transcriber`, release/web flash it for French, `voice_control` untouched, no French golden test). Billal decides in review; either can be a follow-up commit. Steps:
   1. Only if Billal asks in review: apply his answers (Voice control tile, French golden test) on `french-build`, with the same rules (his conventions, tests only mirroring English ones), plus a review.
   2. Only if the branch changes: squash again into one commit: `git reset --soft upstream/main && git commit -m "French build: PIEASR_LANG=fr (tables, live_transcriber, scripts, web, CI)"`. Check: author jmejane, plain message.
@@ -50,7 +50,7 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
 
 ## State at pause (2026-11-30)
 
-- Step 1 not done yet: nothing published at pause time. Check issue #1 and his Hugging Face account first.
+- Step 1 wasn't done yet: nothing was published when we paused. Check issue #1 and his Hugging Face account first.
 - Spike C (activation tables, KRK1 format, seam, candidate designs, tests): [spikes/spike-c-activation-tables.md](spikes/spike-c-activation-tables.md). Recommended design, pending his format: f32 `calib.*` entries in the KRK1 file, version 3, compiled tables kept as fallback.
 - Spike D (French WER harness design, dataset licences, protocol): [spikes/spike-d-fr-wer-harness.md](spikes/spike-d-fr-wer-harness.md). Jason's decisions are at its end.
 - Questions for Billal: [upstream-questions-fr.md](upstream-questions-fr.md). **Post only after step 1**, dropping those his release answers.
@@ -64,4 +64,4 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
   - Smoke run on ~50 MLS dev clips with the EN model.
   - Adversarial review afterwards.
 - **After step 1:** re-check the questions file, post the remaining questions on #1, then PR 1 (activation tables loader), tests first.
-- **Our firmware, later:** it pins one model file, size and CRC (`asr_setup.cpp:11-13`); it needs a list of known models and a language setting. Switching language needs a reboot (`pieasr_init` can't run twice).
+- **Our firmware, later:** it pins one model file, size and CRC (`asr_setup.cpp:11-13`), and it will need a list of known models and a language setting. Switching language needs a reboot (`pieasr_init` can't run twice).

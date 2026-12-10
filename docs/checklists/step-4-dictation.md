@@ -1,13 +1,13 @@
 # Board checklist, step 4: the full Press → Transcript flow
 
-Firmware: as step 3 (default build). Wiring: steps 2 and 3. Powered by the keyboard cable only, as the product. Status: **passed on the board (2026-11-28).**
+Firmware as in step 3 (default build), wiring from steps 2 and 3. The device runs from the keyboard cable only, as the finished product does. Passed on the board on 2026-11-28.
 
-**Never plug both cables.** There is no console here: the LED tells the state, the editor shows the text.
+**Never plug both cables.** There's no console here: the LED shows the state and the editor shows the text.
 
 ## Run
 
 1. Flash over USB-C as in step 3, with the keyboard cable unplugged. Unplug the USB-C.
-2. Plug **only** the keyboard cable into the Host. Put an empty text editor in focus.
+2. Plug only the keyboard cable into the Host. Put an empty text editor in focus.
 3. Speak clearly at about 30 cm.
 
 ## Check
@@ -30,7 +30,7 @@ Firmware: as step 3 (default build). Wiring: steps 2 and 3. Powered by the keybo
 
 ## Check: power while recognising
 
-With the multimeter on the pads during a long Press (the Model computes the whole time):
+Measure on the pads with the multimeter during a long Press, while the Model is computing the whole time:
 
 | Check | Pass | Result |
 |---|---|---|

@@ -1,8 +1,8 @@
 # Questions for upstream: French support
 
-To post on [issue #1](https://github.com/BoumedineBillal/esp32-pie-asr/issues/1) **once Billal has published the French KRK1 model and its activation tables**. Re-check each question against what he published first: drop the ones his release answers.
+To post on [issue #1](https://github.com/BoumedineBillal/esp32-pie-asr/issues/1) **once Billal has published the French KRK1 model and its activation tables**. Before posting, re-check each question against what he published and drop the ones his release answers.
 
-Details: [spike C](spikes/spike-c-activation-tables.md) (activation tables), [spike D](spikes/spike-d-fr-wer-harness.md) (French WER).
+Background is in [spike C](spikes/spike-c-activation-tables.md) (activation tables) and [spike D](spikes/spike-d-fr-wer-harness.md) (French WER).
 
 ## Model and tokens
 

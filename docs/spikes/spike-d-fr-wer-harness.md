@@ -110,7 +110,7 @@ For Jason:
 - Q5 CV is 30.65 GB to download for ~1 GB used: accept, or MLS only first and CV later?
 - Q7 Code style: upstream style (long single-file scripts) vs our <20-line functions rule. Proposal: follow upstream in their repo, small pure functions where tests need them.
 
-For the upstream author:
+For Billal (upstream):
 - Q3 Does the FR model output digits, case, punctuation? Its tokenizer vocab size (`PIEASR_VOCAB 650` is compile-time)?
 - Q6 Python unit tests + a CI job in `host.yml`: welcome? Extra deps (pyarrow, scipy) acceptable in `tools/eval` only?
 - Q8 Which CV version to pin (27.0 now)? MLS via HF Opus parquet OK, or FLAC wanted?

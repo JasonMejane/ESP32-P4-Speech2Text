@@ -1,8 +1,8 @@
 # Spike A: chip revision and PIE kernels on the M5Stamp P4
 
-Goal: find out whether esp32-pie-asr's PIE kernels give correct results on our board's chip. Go/no-go input for [ADR 0002](../adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md).
+The goal is to find out whether esp32-pie-asr's PIE kernels give correct results on our board's chip. The answer feeds the go/no-go decision in [ADR 0002](../adr/0002-port-pie-asr-to-p4-v1-on-m5stamp.md).
 
-Needs: the M5Stamp P4 on its USB-C port (USB-Serial-JTAG, usually `/dev/ttyACM0`) and ESP-IDF v6.1 installed. No SD card, mic, or wiring.
+You need the M5Stamp P4 on its USB-C port (USB-Serial-JTAG, usually `/dev/ttyACM0`) and ESP-IDF v6.1 installed. No SD card, mic or wiring.
 
 ## 0. Install ESP-IDF v6.1 (once)
 
@@ -75,7 +75,7 @@ idf.py -D IDF_TARGET=esp32p4 -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig
 grep -E "REV_LESS_V3|SPIRAM_SPEED_|CPU_FREQ_MHZ=|L2_CACHE_(256KB|LINE_128B)" sdkconfig
 ```
 
-Expected on v1: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, and both L2 cache options `=y`. If menuconfig dropped an option, write that down: it is a finding.
+Expected on v1: `REV_LESS_V3=y`, `SPIRAM_SPEED_200M=y`, `CPU_FREQ_MHZ=360`, and both L2 cache options `=y`. If menuconfig dropped an option, write it down: that's a finding.
 
 ## 5. Flash and capture
 
@@ -97,7 +97,7 @@ grep -aoE "[0-9]+ wrong" logs/run.txt | grep -vc "^0 wrong"     # must print 0
 - Every `<n> wrong` count is 0.
 - The boot log shows 32 MB of PSRAM.
 
-A failure means some kernel prints a non-zero `wrong` count. Note which kernels failed. If they are the round-to-nearest ones (elementwise, depthwise, output), the cause is probably the rounding difference identified in ADR 0002.
+A failure means some kernel prints a non-zero `wrong` count. Write down which kernels failed. If they're the round-to-nearest ones (elementwise, depthwise, output), the cause is probably the rounding difference identified in ADR 0002.
 
 ## Record (in `spike-a-results.md`)
 

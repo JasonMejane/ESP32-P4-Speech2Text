@@ -4,8 +4,8 @@ Read-only investigation, 2026-11-30. Goal: prepare the upstream PR "load activat
 firmware can switch language (tracking: BoumedineBillal/esp32-pie-asr#1). **Status: waiting for the upstream format.
 Do not implement before the French KRK1 and its tables are published.**
 
-Paths below: `E/` = `third_party/esp32-pie-asr/` (fork, branch m5stamp). local tooling = local, gitignored tool
-(user's own) that already builds KRK1 files and tables for EN and FR.
+Paths below: `E/` = `third_party/esp32-pie-asr/` (fork, branch m5stamp). "local tooling" = local tool
+(not published) that already builds KRK1 files and tables for EN and FR.
 
 ## 1. What the "activation tables" are
 
