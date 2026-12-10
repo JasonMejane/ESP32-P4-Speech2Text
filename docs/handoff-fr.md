@@ -29,7 +29,7 @@ Tracking issue: [BoumedineBillal/esp32-pie-asr#1](https://github.com/BoumedineBi
     --body-file <repo>/docs/pr4-fr-voice-control-pr-description.md
   ```
 - Next: Common Voice FR incl. Quebec (separate WER PR; MDC download, speakers file needed for speaker CIs).
-- Leftovers for Jason: delete the merged fork branches `origin/french-wer`, `origin/french-golden`, `origin/french-build`; local `french-build`, `french-build-presquash` and the `french-build` worktree on the external drive (prune when the drive is mounted). Keep podman `docker.io/espressif/idf:v6.1` (8.6 GB) until PR 4 is merged.
+- Leftovers for Jason: delete the merged fork branches `origin/french-wer`, `origin/french-golden`, `origin/french-build`. Local `french-build` worktree and branches removed 2026-12-10 (the external drive is the same disk as the repo, now mounted by its serial). `../pieasr-worktrees/venv-fr-wer` (481 MB) kept for Common Voice FR. Keep podman `docker.io/espressif/idf:v6.1` (8.6 GB) until PR 4 is merged.
 
 ## State (2026-12-08)
 
